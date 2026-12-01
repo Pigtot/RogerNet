@@ -2,6 +2,16 @@
 
 Pause a tennis clip. Given the ball marks from the last second, where will the ball appear **0.2 or 0.5 seconds later**? RogerNet learns from positions that people marked in match footage. It predicts two points in the camera image. The project also includes a tennis simulator for experiments where the ball’s full path is known.
 
+[Open the interactive Colab](https://colab.research.google.com/github/Pigtot/RogerNet/blob/main/docs/demos/notebooks/tennis_forecasts.ipynb) · [Watch real players on court](docs/demos/atp/) · [Explore 12 network diagrams](docs/networks/) · [Print the atlas (PDF)](docs/networks/network-atlas.pdf)
+
+## Watch a forecast on a real court
+
+[![Juan Mónaco and Carlos Berlocq at the 2012 Viña del Mar final, with the ball marks and two RogerNet forecasts drawn over the court.](docs/demos/atp/vina.gif)](docs/demos/atp/vina.mp4)
+
+The translucent ball ribbon starts at the latest observation and passes through the transformer's two predicted positions. The square marks +0.20 seconds and the diamond marks +0.50 seconds. The side graph compares the transformer and GRU on the same observations. Short paths at the players’ feet show where their recent movement would carry them. [Viña del Mar final (MP4)](docs/demos/atp/vina.mp4) · [Novak Djokovic at the 2012 US Open (MP4)](docs/demos/atp/djokovic.mp4) · [Source footage, creators, licences and coordinates](docs/demos/atp/)
+
+Try moving the last ball mark yourself, then run the cell again to see where the transformer and GRU put the ball. A second notebook experiment lets you change launch speed, angle and spin and see the simulated flight in 3D. [Run in Colab](https://colab.research.google.com/github/Pigtot/RogerNet/blob/main/docs/demos/notebooks/tennis_forecasts.ipynb) · [View the notebook on GitHub](docs/demos/notebooks/tennis_forecasts.ipynb)
+
 [Watch the demos](docs/demos/) · [Try v1 or a trained v2](docs/pretrained-model.md) · [Reproduce the benchmark](docs/benchmarks/)
 
 ## Which model came closest on match footage?
@@ -41,6 +51,12 @@ TSMixer could give a mark a different weight depending on its place in the seque
 [![A recording of the released model predicting the next ball mark as a simulated track arrives.](docs/demos/ball-forecast.gif)](docs/demos/ball-forecast.mp4)
 
 The recording feeds the released v1 model one invented ball mark at a time. Watch its forecast first, then see where the next mark lands. A second clip shows simulated players moving and hitting the ball. [Forecast video](docs/demos/ball-forecast.mp4) · [Simulated rally video](docs/demos/simulated-rally.mp4) · [Recording commands and coordinates](docs/demos/)
+
+## Explore a saved forecast in 3D
+
+<img src="docs/figures/trajectory-demo/flight-3d.png" width="460" alt="The ball’s observed 3D path ends at a diamond. Forecast dots progress from purple to yellow over the next half second on a simulated court.">
+
+This shot comes from a saved test run on simulated tennis flights. The Viridis scale goes from early (purple) to late (yellow). A companion heatmap shows the difference from the simulator’s true path along each axis, with blue for negative error and red for positive error. [3D flight, signed errors and 45 data rows](docs/figures/trajectory-demo/)
 
 ## Run a first experiment
 

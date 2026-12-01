@@ -15,11 +15,12 @@ from rogernet.match_view.short_horizon import HORIZON_S, ShortHorizon, load_shor
 
 IMAGE_SIZE = (1920, 1080)
 UPDATES_PER_SECOND = 2  # Each 0.20 s of example time stays on screen for 0.50 s.
+N_MARKS = 17
 
 
 def stream_positions():
     """An invented arc in image pixels. Each update reveals one more position."""
-    for sample in range(17):
+    for sample in range(N_MARKS):
         t = round(sample * HORIZON_S, 2)
         yield t, 510 + 220 * t, 680 - 240 * t + 80 * t**2
 
@@ -51,13 +52,16 @@ def run(model: ShortHorizon, record: Path | None) -> None:
     if record:
         matplotlib.use("Agg")
     import matplotlib.pyplot as plt
+    from matplotlib.collections import LineCollection
+    from matplotlib.colors import Normalize
+    from matplotlib.lines import Line2D
 
     if model.image_size != IMAGE_SIZE:
         raise ValueError(f"This demo expects a checkpoint for {IMAGE_SIZE} images")
 
     # Keep the full trail for the reader. The model gets its usual one-second input window.
     fig, ax = plt.subplots(figsize=(8, 4.6), dpi=120)
-    fig.subplots_adjust(left=0.12, right=0.97, top=0.77, bottom=0.28)
+    fig.subplots_adjust(left=0.12, right=0.80, top=0.77, bottom=0.28)
     fig.text(0.055, 0.91, "Forecasting the next ball position", fontsize=18, weight="bold")
     fig.text(
         0.055,
@@ -74,14 +78,40 @@ def run(model: ShortHorizon, record: Path | None) -> None:
     )
     ax.spines[["top", "right"]].set_visible(False)
     ax.grid(axis="both", color="0.89", linewidth=0.6)
-    (trail,) = ax.plot([], [], color="0.35", marker="o", ms=4, lw=1.1, label="Observed ball")
-    (previous,) = ax.plot([], [], "x", color="0.35", ms=8, mew=1.5, label="Previous forecast")
+    cmap = plt.get_cmap("viridis")
+    scale = Normalize(0.0, (N_MARKS - 1) * HORIZON_S)
+    trail = LineCollection([], cmap=cmap, norm=scale, linewidths=2.0, zorder=2)
+    ax.add_collection(trail)
+    marks = ax.scatter(
+        [], [], c=[], cmap=cmap, norm=scale, s=34, edgecolors="0.17", linewidths=0.65, zorder=3
+    )
+    bar = fig.colorbar(
+        marks,
+        cax=fig.add_axes([0.838, 0.32, 0.019, 0.39]),
+        ticks=np.linspace(scale.vmin, scale.vmax, 5),
+    )
+    bar.set_label("Observation time (s)", fontsize=10, labelpad=6)
+    bar.ax.tick_params(labelsize=9)
+    observed = Line2D(
+        [],
+        [],
+        marker="o",
+        color=cmap(0.5),
+        markeredgecolor="0.17",
+        markeredgewidth=0.65,
+        lw=2,
+        ms=5.5,
+        label="Observed ball",
+    )
+    (previous,) = ax.plot(
+        [], [], "x", color="0.22", ms=8, mew=1.6, zorder=4, label="Previous forecast"
+    )
     (gap,) = ax.plot([], [], ":", color="0.35", lw=1.1)
     (forecast,) = ax.plot(
-        [], [], "s", color="black", mfc="white", ms=8, mew=1.7, label="Next forecast"
+        [], [], "s", color="black", mfc="white", ms=8, mew=1.7, zorder=5, label="Next forecast"
     )
     fig.legend(
-        handles=[trail, previous, forecast],
+        handles=[observed, previous, forecast],
         loc="lower left",
         bbox_to_anchor=(0.045, 0.02),
         frameon=False,
@@ -112,7 +142,13 @@ def run(model: ShortHorizon, record: Path | None) -> None:
             for t, x, y in stream_positions():
                 history.append((t, x / IMAGE_SIZE[0], y / IMAGE_SIZE[1]))
                 pixels.append((x, y))
-                trail.set_data(*np.asarray(pixels).T)
+                # A fixed time scale makes a mark keep the same colour on every later frame.
+                points = np.asarray(pixels)
+                times = np.asarray([row[0] for row in history])
+                marks.set_offsets(points)
+                marks.set_array(times)
+                trail.set_segments(np.stack((points[:-1], points[1:]), axis=1))
+                trail.set_array((times[:-1] + times[1:]) / 2)
                 error = None
                 if last_prediction is not None:
                     previous.set_data([last_prediction[0]], [last_prediction[1]])

@@ -12,7 +12,7 @@ ffmpeg -v error -y -i "$rally_movie" -filter_complex \
     -c:v libx264 -pix_fmt yuv420p -movflags +faststart -an "$output_dir/simulated-rally.mp4"
 
 ffmpeg -v error -y -i "$output_dir/ball-forecast.mp4" -vf \
-    'scale=720:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=48[p];[b][p]paletteuse=dither=none' \
+    'scale=720:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=192[p];[b][p]paletteuse=dither=none' \
     -loop 0 "$output_dir/ball-forecast.gif"
 ffmpeg -v error -y -i "$output_dir/simulated-rally.mp4" -vf \
     'fps=10,scale=560:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=80[p];[b][p]paletteuse=dither=none' \

@@ -1,4 +1,4 @@
-# Load an M2 or benchmark transformer and forecast the ball from past marks.
+# Load a trained match transformer or GRU and forecast the ball from past marks.
 
 from __future__ import annotations
 
@@ -36,9 +36,21 @@ class ShortHorizon:
         scene_start_s: float = 0.0,
         horizon_s: float = HORIZON_S,
     ) -> np.ndarray | None:
-        """Forecast normalized image xy using annotated (time_s, x, y) rows through cutoff."""
+        """Return one selected forecast in normalized image coordinates."""
         if horizon_s not in self.spec.horizons_s:
             raise ValueError(f"Choose a horizon from {self.spec.horizons_s} seconds")
+        forecast = self.predict_all(cutoff_s, ball_samples, image_size, scene_start_s=scene_start_s)
+        return None if forecast is None else forecast[self.spec.horizons_s.index(horizon_s)]
+
+    def predict_all(
+        self,
+        cutoff_s: float,
+        ball_samples,
+        image_size: tuple[int, int],
+        *,
+        scene_start_s: float = 0.0,
+    ) -> np.ndarray | None:
+        """Return one normalized xy per configured horizon, using only rows through cutoff."""
         if tuple(image_size) != self.image_size or cutoff_s - scene_start_s < self.spec.prefix_s:
             return None
         samples = np.asarray(ball_samples, dtype=float)
@@ -63,13 +75,15 @@ class ShortHorizon:
             self.norm,
         )
         forecast = self._backend_predict(inputs)
-        return forecast[0, self.spec.horizons_s.index(horizon_s)] / self.image_size
+        return forecast[0] / self.image_size
 
 
 def load_short_horizon(
-    run_dir: Path | None = None, *, seed: int | None = None
+    run_dir: Path | None = None, *, seed: int | None = None, network: str = "transformer"
 ) -> ShortHorizon | None:
-    """Load the ball transformer. A multi-seed benchmark defaults to its first configured seed."""
+    """Load a ball-only RacketVision transformer or GRU with its training-time scaling."""
+    if network not in {"transformer", "gru"}:
+        raise ValueError(f"Unknown short-horizon network: {network}")
     if run_dir is None:
         run_dir = project_root() / "runs" / "m2_racketvision" / "latest"
         if not run_dir.is_dir():
@@ -84,8 +98,9 @@ def load_short_horizon(
         if protocol["source_revision"] != config["source_revision"]:
             raise ValueError("The benchmark data revision differs from its saved configuration")
         height, width = protocol["image_height_width"]
-        checkpoint_stem = run_dir / f"seed{seed}" / "checkpoints/RogerNet"
-        settings = config["models"]["RogerNet"]
+        key = "RogerNet" if network == "transformer" else "GRU"
+        checkpoint_stem = run_dir / f"seed{seed}" / "checkpoints" / key
+        settings = config["models"][key]
     else:
         if seed is not None and seed != config.get("seed"):
             raise ValueError("This run contains only its original training seed")
@@ -93,8 +108,8 @@ def load_short_horizon(
         if provenance["source"] != "racketvision-tennis":
             raise ValueError(f"Expected a RacketVision run in {run_dir}")
         height, width = provenance["image_shape_hw"]
-        checkpoint_stem = run_dir / "checkpoints/transformer"
-        settings = config["models"]["transformer"]
+        checkpoint_stem = run_dir / "checkpoints" / network
+        settings = config["models"][network]
     spec = RacketVisionSpec(**config["window"])
     if HORIZON_S not in spec.horizons_s:
         raise ValueError(f"Expected a RacketVision run with a +0.2 s output in {run_dir}")
@@ -106,16 +121,18 @@ def load_short_horizon(
     if backend == "torch":
         import torch
 
+        from rogernet.models.rnn import GRUForecaster
         from rogernet.models.transformer import TransformerForecaster
         from rogernet.training.train import predict_positions
 
         checkpoint = checkpoint_stem.with_suffix(".pt")
-        model = TransformerForecaster(len(spec.horizons_s), **kwargs)
+        constructor = TransformerForecaster if network == "transformer" else GRUForecaster
+        model = constructor(len(spec.horizons_s), **kwargs)
         model.load_state_dict(torch.load(checkpoint, map_location="cpu", weights_only=True))
         predict = partial(predict_positions, model, norm=norm, device=torch.device("cpu"))
     elif backend == "mlx":
         try:
-            from rogernet.models.mlx_models import MLXTransformerForecaster
+            from rogernet.models.mlx_models import MLXGRUForecaster, MLXTransformerForecaster
             from rogernet.training.train_mlx import predict_positions
         except ImportError as error:
             warnings.warn(
@@ -125,7 +142,8 @@ def load_short_horizon(
             return None
 
         checkpoint = checkpoint_stem.with_suffix(".safetensors")
-        model = MLXTransformerForecaster(len(spec.horizons_s), **kwargs)
+        constructor = MLXTransformerForecaster if network == "transformer" else MLXGRUForecaster
+        model = constructor(len(spec.horizons_s), **kwargs)
         model.load_weights(str(checkpoint))
         model.eval()
         predict = partial(predict_positions, model, norm=norm)

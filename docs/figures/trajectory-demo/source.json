@@ -1,0 +1,21 @@
+{
+  "experiment": "m1_synthetic",
+  "run": "20261130-224702_seed0",
+  "data_seed": 0,
+  "model_seed": 0,
+  "backend": "mlx",
+  "flight": 4,
+  "window": 0,
+  "condition": "nominal test",
+  "frames_per_second": 50,
+  "prefix_s": 0.4,
+  "units": "metres and seconds relative to cutoff",
+  "selection": "Smallest window index in the run's saved example_windows.csv, before reading errors.",
+  "source_sha256": {
+    "config.yaml": "addd07ca94f8218f95f186e71abf4b96dd3f669c69c3744f52a96048f498f858",
+    "splits.json": "48df910c87664c2d9deb3eb84b564a30c9769c49d776f6c0a833e212aa623bb7",
+    "data/example_windows.csv": "5cffe857ca34c97569c3a2dc4bdcb03e269289515d8498a19d094b8bb99b7000",
+    "data/predictions_nominal.npz": "3d2a33f04b68f26d396746c3382052ddabeb51c018ae60da5e8c31c3133da671",
+    "checkpoints/transformer_seed0.safetensors": "e338ae9179dc9f1219a4f6a84cf9144151081071404096067463134b2822e792"
+  }
+}

@@ -37,11 +37,14 @@ def atomic_stream_to(dest: Path, chunks: Iterable[bytes]) -> int:
 
 
 def fetch(url: str, permission_basis: str, dest_name: str | None = None, *,
-          expected_sha256: str | None = None, budget_gb: float | None = None) -> Path:
+          expected_sha256: str | None = None, budget_gb: float | None = None,
+          revision: str | None = None) -> Path:
     if not permission_basis.strip():
         raise PermissionError("A written permission basis is required for direct downloads.")
     cfg = settings()["acquisition"]
-    head = requests.head(url, allow_redirects=True, timeout=30)
+    # Open media archives ask automated clients to identify the project and give a contact URL.
+    headers = {"User-Agent": "RogerNet/1.0 (https://github.com/Pigtot/RogerNet)"}
+    head = requests.head(url, allow_redirects=True, timeout=30, headers=headers)
     size = int(head.headers.get("Content-Length", 0))
     chk = budget.check(size, budget_gb)
     print(f"[http] {url} ({size / 1e6:.1f} MB) — basis: {permission_basis}\n  {chk.describe()}")
@@ -50,7 +53,7 @@ def fetch(url: str, permission_basis: str, dest_name: str | None = None, *,
     dest = project_root() / "data" / "raw" / "http" / (dest_name or url.rstrip("/").split("/")[-1])
     for attempt in range(1, cfg["max_retries"] + 1):
         try:
-            with requests.get(url, stream=True, timeout=60) as r:
+            with requests.get(url, stream=True, timeout=60, headers=headers) as r:
                 r.raise_for_status()
                 atomic_stream_to(dest, r.iter_content(1 << 20))
             break
@@ -60,7 +63,7 @@ def fetch(url: str, permission_basis: str, dest_name: str | None = None, *,
                 raise
             time.sleep(cfg["retry_wait_s"] * attempt)
     inv = inventory.load()
-    rec = inventory.record_file(inv, dest, source_id="http", url=url, revision=None,
+    rec = inventory.record_file(inv, dest, source_id="http", url=url, revision=revision,
                                 expected_sha256=expected_sha256,
                                 extra={"permission_basis": permission_basis, "transferred": True})
     inventory.save(inv)

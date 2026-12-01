@@ -1,6 +1,8 @@
-# Figures from the released ball forecaster
+# Figures from the forecasting experiments
 
-These figures follow one transformer from training to a prediction in a held-out tennis clip. Both use the run that produced the public `model-v1` weights. [Checkpoint and settings](../pretrained-model.md) · [RacketVision data source](../../configs/sources.yaml)
+The training-loss and held-out image figures follow one transformer from training to a prediction in a held-out tennis clip. Both use the run that produced the public `model-v1` weights. [Checkpoint and settings](../pretrained-model.md) · [RacketVision data source](../../configs/sources.yaml)
+
+The gallery also includes a simulated 3D test flight and the twelve network schematics. [3D flight and signed errors](trajectory-demo/) · [Network diagrams](../networks/) · [Print all 12 diagrams (PDF)](../networks/network-atlas.pdf)
 
 ## How did forecast loss change?
 
@@ -23,9 +25,19 @@ The trainer scored the 0.2 s and 0.5 s forecasts wherever a human ball mark was 
 
 The test split contained 954 windows with a visible mark within 0.06 s of each requested time. The example uses the first clip in alphabetical order and the earliest qualifying window in that clip. Across all 43 held-out clips, the model averaged 85.5 px on 1,662 scored windows near 0.2 s and 142.2 px on 2,010 near 0.5 s. The dataset supplied the match IDs used for splitting. [Test protocol and comparison models](../forecast-experiments.md)
 
+## How far did a forecast miss in three dimensions?
+
+<img src="trajectory-demo/flight-3d.png" width="460" alt="A half-second of predicted 3D positions changes from purple to yellow above a simulated singles court.">
+
+This saved M1 test example follows one simulated flight. Grey dots show the noisy observations available to the transformer. Viridis colours show elapsed forecast time from purple to yellow. The distance along and across the court and the ball’s height are in metres. [Vector PDF](trajectory-demo/flight-3d.pdf) · [Source run and coordinates](trajectory-demo/)
+
+<img src="trajectory-demo/signed-errors.png" width="460" alt="A blue-to-red heatmap shows predicted minus true position along three axes over 25 future times.">
+
+The companion Coolwarm heatmap subtracts the simulator’s true position from the forecast. Blue is negative and red is positive, with zero at the centre. At half a second, this forecast went 17.3 cm too far downcourt and 2.0 cm too high. [Vector PDF](trajectory-demo/signed-errors.pdf) · [45 timestamped rows](trajectory-demo/flight.csv)
+
 ## Redraw the figures
 
-From the repository root, the following command reads the small CSV and JSON files in this folder and writes both pairs of figures. It requires the project Python environment. All ball positions come from the saved numerical records.
+From the repository root, the following command reads the small CSV and JSON files in this folder and writes the training-loss and held-out-image figures. It requires the project Python environment. All ball positions come from the saved numerical records.
 
 ```sh
 .venv/bin/python -m rogernet.plotting.release_figures

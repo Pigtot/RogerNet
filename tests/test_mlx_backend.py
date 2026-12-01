@@ -160,3 +160,25 @@ def test_local_motion_uses_the_previous_visible_mark_only():
     torch.testing.assert_close(features[0, 3], torch.tensor([1., -0.5, 0.4, 1.]))
     x[:, -1] = -123.
     torch.testing.assert_close(ref._motion(x, mask)[:, :-1], features[:, :-1])
+
+
+def test_match_pinn_transfers_frozen_physics_field_to_both_backends():
+    from rogernet.models.match_pinn import MatchPINN
+    from rogernet.models.mlx_match_pinn import MLXMatchPINN
+    from rogernet.models.pinn import ConditionalPINN
+
+    torch.manual_seed(17)
+    prior = ConditionalPINN(25, d_model=16, heads=2, layers=1, ff=24, context_dim=9, head_width=24)
+    adapter = MatchPINN(prior)
+    x = torch.rand(4, 8, 4)
+    # Compare with the exact smooth, time-differentiable field used during M3 training.
+    context = adapter.image_context(x.flatten(1))
+    field, _ = prior.field(context, adapter.tau.reshape(1, 4).expand(len(x), -1))
+    expected = adapter.endpoints(field.flatten(1)).reshape(-1, 7, 2)
+    actual = adapter(x)
+    torch.testing.assert_close(actual, expected)
+    actual.square().sum().backward()
+    assert adapter.image_context[0].weight.grad is not None
+    assert all(p.grad is None for p in prior.field_out.parameters())
+    mlx = MLXMatchPINN(adapter)
+    np.testing.assert_allclose(np.array(mlx(mx.array(x.numpy()))), actual.detach().numpy(), atol=2e-5)

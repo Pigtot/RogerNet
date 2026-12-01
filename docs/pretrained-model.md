@@ -36,6 +36,8 @@ PY
 
 The example gives about **(1093, 478) pixels**. The built-in reader returns normalized image coordinates for the 0.2-second forecast. It uses up to eight recent labels from a one-second window and needs at least two visible positions. Pass `scene_start_s` after a camera cut. The reader returns `None` when less than one second has elapsed in the scene, the image size differs, or too few labels are available. [Inference code](../src/rogernet/match_view/short_horizon.py)
 
+The same training run also produced a GRU with 3,716 learned parameters. On the four marks above, its guesses are (1109, 484) and (1160, 509) pixels, while the transformer gives (1093, 478) and (1129, 496). You can edit the marks and compare both sets of predictions. [Run the notebook](https://colab.research.google.com/github/Pigtot/RogerNet/blob/main/docs/demos/notebooks/tennis_forecasts.ipynb) · [Companion GRU weights](https://github.com/Pigtot/RogerNet/releases/tag/compare-v1) · [Watch both models on real footage](demos/atp/)
+
 ## What was trained and measured
 
 The checkpoint comes from the ball-only M2 run `20261130-234523-591320_seed1`, training seed 1. It has 8,932 learned parameters. The validation score selected the 23rd training epoch (logged as index 22). The network learned from sparse manual ball labels on RacketVision tennis revision `85157ca21faa2abca96d837dd2b963738029bcc8`. It learned to predict image positions at two future times. [Training configuration](../configs/m2_racketvision.yaml) · [Experiment guide](forecast-experiments.md)
