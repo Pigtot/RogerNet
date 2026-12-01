@@ -2,7 +2,7 @@
 
 Pause a tennis clip. Given the ball marks from the last second, where will the ball appear **0.2 or 0.5 seconds later**? RogerNet learns from positions that people marked in match footage. It predicts two points in the camera image. The project also includes a tennis simulator for experiments where the ball’s full path is known.
 
-[Open the interactive Colab](https://colab.research.google.com/github/Pigtot/RogerNet/blob/main/docs/demos/notebooks/tennis_forecasts.ipynb) · [Watch real players on court](docs/demos/atp/) · [Explore 12 network diagrams](docs/networks/) · [Print the atlas (PDF)](docs/networks/network-atlas.pdf)
+[Open RogerNet Studio for Mac](macos/RogerNet/) · [Open the interactive Colab](https://colab.research.google.com/github/Pigtot/RogerNet/blob/main/docs/demos/notebooks/tennis_forecasts.ipynb) · [Watch real players on court](docs/demos/atp/) · [Explore 13 network diagrams](docs/networks/) · [Print the atlas (PDF)](docs/networks/network-atlas.pdf)
 
 ## Watch a forecast on a real court
 

@@ -40,3 +40,6 @@ wandb/
 
 # --- Generated outputs (may contain broadcast frames: never commit/share) ---
 outputs/
+
+# Core ML packages are distributed as a GitHub release asset.
+/macos/RogerNet/Models/

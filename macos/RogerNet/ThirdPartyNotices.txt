@@ -1,0 +1,39 @@
+RogerNet — model training acknowledgments
+
+The bundled GRU, Transformer, half-second specialist and match-view PINN
+use weights trained by the RogerNet project. Their real-match examples
+come from timestamped ball or racket coordinates annotated by the
+RacketVision researchers. The PINN also uses RogerNet's own simulated
+free-flight training. RogerNet uses the MIT designation published on
+the RacketVision dataset card for the authors' coordinate annotations.
+
+Racket Vision: A Multiple Racket Sports Benchmark for Unified Ball
+and Racket Analysis. Linfeng Dong, Yuchen Yang, Hao Wu, Wei Wang,
+Yuenan Hou, Zhihang Zhong, and Xiao Sun. AAAI 2026.
+https://arxiv.org/abs/2511.17045
+
+Dataset: https://huggingface.co/datasets/linfeng302/RacketVision
+Training release: 85157ca21faa2abca96d837dd2b963738029bcc8
+Publisher's license: https://github.com/OrcustD/RacketVision/blob/main/LICENSE
+
+MIT License
+
+Copyright (c) 2025 Linfeng Dong
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

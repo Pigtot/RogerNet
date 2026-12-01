@@ -4,7 +4,7 @@ The same tennis question can be tackled in different ways. A GRU remembers the b
 
 | Question | Networks |
 | --- | --- |
-| Where will a ball appear in a match image? | [Released v1 transformer](#ball-transformer) · [RogerNet v2](#rogernet-v2) · [Ball GRU](#ball-gru) · [Racket cross-attention](#ballracket-cross-attention) · [Inverted transformer](#inverted-transformer) · [TSMixer](#tsmixer) |
+| Where will a ball appear in a match image? | [Released v1 transformer](#ball-transformer) · [RogerNet v2](#rogernet-v2) · [Half-second specialist](#half-second-ball-specialist) · [Ball GRU](#ball-gru) · [Racket cross-attention](#ballracket-cross-attention) · [Inverted transformer](#inverted-transformer) · [TSMixer](#tsmixer) |
 | Can one model use the rules of flight? | [Free-flight PINN](#continuous-time-flight-pinn) · [Match adapter](#match-pinn-adapter) |
 | How can a simulated rally continue? | [Joint transformer](#joint-rally-transformer) · [Joint GRU](#joint-rally-gru) · [Shot mixture](#shot-mixture-network) |
 | How fast can this computer train? | [Timing transformer](#timing-transformer) |
@@ -26,6 +26,12 @@ RogerNet v1 is the released transformer in the ATP match overlays. It turns each
 In the revised benchmark model, the change between successive visible marks helps describe the ball's motion. RogerNet v2 calculates horizontal and vertical rates using the time gap and combines this information with the original four features. After attention, the network keeps four values per slot, zeros each missing slot, and joins the eight slots from oldest to newest. Its final layers predict horizontal and vertical offsets at +0.2 and +0.5 seconds. Rescaling and adding the last visible mark gives positions in image pixels. [Benchmark configuration](../../configs/forecast_benchmark.yaml) · [PyTorch](../../src/rogernet/models/transformer.py) · [MLX](../../src/rogernet/models/mlx_models.py)
 
 On the same held-out clips, v2 averaged **78.9 pixels** of error near 0.2 seconds and **131.4 pixels** near 0.5 seconds. The corresponding v1 averages were 85.2 and 143.7 pixels. Each comparison uses the same visible targets and averages over three training seeds. [Benchmark scores](../benchmarks/scores.csv) · [Testing the two design changes](../benchmarks/readout/)
+
+### Half-second ball specialist
+
+<img src="half-second.png" width="370" alt="Eight observed ball and racket rows enter a two-layer transformer. Its summary predicts one image position half a second ahead.">
+
+This specialist combines ball position, visibility and timing with five racket landmarks, absolute image position and recent ball velocity. It predicts one position at +0.5 seconds. The Mac app can use its estimate at that horizon. The two-model spectator videos use the original ball-only transformer. [Input and training code](../../src/rogernet/experiments/half_second.py) · [Measured results](../benchmarks/half-second/)
 
 ### Ball GRU
 

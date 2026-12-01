@@ -2,7 +2,7 @@
 
 The training-loss and held-out image figures follow one transformer from training to a prediction in a held-out tennis clip. Both use the run that produced the public `model-v1` weights. [Checkpoint and settings](../pretrained-model.md) · [RacketVision data source](../../configs/sources.yaml)
 
-The gallery also includes a simulated 3D test flight and the twelve network schematics. [3D flight and signed errors](trajectory-demo/) · [Network diagrams](../networks/) · [Print all 12 diagrams (PDF)](../networks/network-atlas.pdf)
+The gallery also includes a simulated 3D test flight and the thirteen network schematics. [3D flight and signed errors](trajectory-demo/) · [Network diagrams](../networks/) · [Print all 13 diagrams (PDF)](../networks/network-atlas.pdf)
 
 ## How did forecast loss change?
 

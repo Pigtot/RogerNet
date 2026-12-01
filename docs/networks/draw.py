@@ -42,6 +42,18 @@ MODELS = [
         ],
     ),
     (
+        "half-second",
+        "Half-second ball specialist",
+        "Match labels",
+        [
+            [("Ball, racket and recent motion", "8 slots × 24 features from the observed second")],
+            [("Embed each mark", "24 → 48 values · add a summary token")],
+            [("Attend across visible marks", "2 encoder layers · 4 heads · width 48")],
+            [("Read the summary", "48 → 2 offsets from the last visible ball")],
+            [("One image position", "x and y at +0.5 s · rescale to pixels")],
+        ],
+    ),
+    (
         "ball-gru",
         "Ball GRU",
         "Match labels",

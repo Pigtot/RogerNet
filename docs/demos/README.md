@@ -6,6 +6,10 @@
 
 Follow the ball as Juan Mónaco and Carlos Berlocq play. The live chart beside the court compares two trained models, the transformer and a gated recurrent unit (GRU), using the same past observations. The lavender player paths project the next second from visible foot positions. A square and a diamond show the released model’s +0.20 s and +0.50 s predictions. The smooth Viridis ribbon between the current mark and those two positions is a visual interpolation. A second excerpt shows Novak Djokovic from a spectator’s angle at the US Open. [Viña del Mar final (MP4)](atp/vina.mp4) · [Djokovic at the US Open (MP4)](atp/djokovic.mp4) · [Attribution, licences and frame coordinates](atp/)
 
+## Hold a forecast in the Mac viewer
+
+Open one of the two included spectator clips, choose a look-ahead and select **Hold forecast**. The native Mac viewer plays the video on while the prediction stays put. Its inspector compares a transformer, a GRU and a physics-informed network on the same frame. [Get the Mac preview](../../macos/RogerNet/) · [Source and footage credits](atp/#footage-credits)
+
 ## Change the inputs yourself
 
 Move the last observed mark in the notebook and rerun the cell to compare both trained models at two forecast times. In the 3D experiment, try the same launch speed and angle with two different amounts of topspin, then compare the landing points. [Launch the interactive Colab](https://colab.research.google.com/github/Pigtot/RogerNet/blob/main/docs/demos/notebooks/tennis_forecasts.ipynb) · [Preview the notebook](notebooks/tennis_forecasts.ipynb) · [See a saved 3D test flight](../figures/trajectory-demo/) · [Explore the network diagrams](../networks/)
