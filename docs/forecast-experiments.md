@@ -33,6 +33,8 @@ Open `runs/m1_synthetic/latest/data/metrics.csv`. The figures use **FDE** for th
 
 ## M2 · Where will the ball appear in a broadcast?
 
+For the four-network comparison on this split, see the mean pixel errors, the differences between networks and the complete training logs. [Three-seed network benchmark](benchmarks/)
+
 Here the model sees up to one second of past human labels and their times. It forecasts two points in the image. A point counts toward the score only if a visible human label falls within 60 milliseconds of its requested time. The split keeps supplied match IDs apart, though the identity of the original broadcasts is unverified. Some shots may cross a bounce or racket contact. [Experiment settings](../configs/m2_racketvision.yaml) · [How the reader selects labels](../src/rogernet/data/racketvision.py)
 
 | Time ahead | Scored / eligible test windows | Mean distance error, ball-only transformer | Mean distance error, constant velocity |

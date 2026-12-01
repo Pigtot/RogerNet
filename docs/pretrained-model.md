@@ -49,23 +49,16 @@ These figures come from 43 held-out clips grouped by the provided match IDs. Eac
 
 The checkpoint's SHA-256 is `82300ba83d76107f26fdfdaaadc451d69a218ad7c238a5442d07105f8c0c7e93`.
 
+## How a prediction is made
+
+The model expresses each past mark as a distance from the last visible ball. It keeps four values per row — horizontal change, vertical change, visibility and time. A transformer layer with four attention heads learns which past marks to weigh together. Its output gives two offsets from the last visible ball, one for each requested time. The model adds the offsets back to the last position to get the two image coordinates. [Feature encoding](../src/rogernet/models/features.py) · [Transformer implementation](../src/rogernet/models/mlx_models.py)
+
 ## Reproduce the figures
 
-Figure 1 follows the released model from its input features through the transformer to its two outputs. The diagram can be drawn from a fresh checkout. [Algorithm PDF](diagrams/ball-forecast-algorithm.pdf) · [Feature encoding](../src/rogernet/models/features.py) · [Transformer implementation](../src/rogernet/models/mlx_models.py)
+The training curve uses all 25 rows of the original epoch log. The held-out example pairs the checkpoint’s saved predictions with the human marks used to score them. To redraw both figures from the small files supplied here, run the command below. [Figures, original values and extraction details](figures/)
 
-```bash
-.venv/bin/python docs/diagrams/draw_algorithm.py
+```sh
+.venv/bin/python -m rogernet.plotting.release_figures
 ```
 
-Figure 2 uses saved predictions and human ball marks from the run above. Of the 954 test windows with a visible target near both forecast times, the script selects the first clip by ID and its earliest eligible cutoff. The choice is independent of forecast error. Circles show input positions in time order, open squares show predictions, and crosses show the human marks used for scoring. [Held-out forecast PDF](diagrams/heldout-ball-forecast.pdf) · [Selection and plotting code](diagrams/plot_heldout.py)
-
-```bash
-.venv/bin/python docs/diagrams/plot_heldout.py
-```
-
-To generate the same type of figure from a new run, first prepare the [pinned RacketVision release](forecast-experiments.md#m0--which-observations-can-we-trust), then run the commands below. The plotting script prints the clip, cutoff, label times and pixel errors so you can check the figure against that run.
-
-```bash
-.venv/bin/python -m rogernet run configs/m2_racketvision.yaml --backend mlx --seed 1
-.venv/bin/python docs/diagrams/plot_heldout.py --run-dir runs/m2_racketvision/latest
-```
+To compare fresh fits of this architecture with other networks on the same four inputs and scoring marks, use the three-seed benchmark. [Network comparison and commands](benchmarks/)
