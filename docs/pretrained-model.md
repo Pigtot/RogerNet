@@ -38,7 +38,7 @@ The example gives about **(1093, 478) pixels**. The built-in reader returns norm
 
 ## What was trained and measured
 
-The checkpoint comes from the ball-only M2 run `20261130-234523-591320_seed1`, training seed 1. It has 8,932 learned parameters. Training selected epoch 22 using the validation score. The network learned from sparse manual ball labels on RacketVision tennis revision `85157ca21faa2abca96d837dd2b963738029bcc8`. It learned to predict image positions at two future times. [Training configuration](../configs/m2_racketvision.yaml) · [Experiment guide](forecast-experiments.md)
+The checkpoint comes from the ball-only M2 run `20261130-234523-591320_seed1`, training seed 1. It has 8,932 learned parameters. The validation score selected the 23rd training epoch (logged as index 22). The network learned from sparse manual ball labels on RacketVision tennis revision `85157ca21faa2abca96d837dd2b963738029bcc8`. It learned to predict image positions at two future times. [Training configuration](../configs/m2_racketvision.yaml) · [Experiment guide](forecast-experiments.md)
 
 | Time ahead | Mean distance error | Scored / eligible windows |
 |---|---:|---:|
@@ -48,3 +48,24 @@ The checkpoint comes from the ball-only M2 run `20261130-234523-591320_seed1`, t
 These figures come from 43 held-out clips grouped by the provided match IDs. Each score compares a prediction with a visible human label within 60 milliseconds of the requested time. The original broadcast identities remain unverified. This test measures ball position in 1920 × 1080 images. It provides no depth or landing-distance measurement. [Data and scoring details](acquisition-report.md)
 
 The checkpoint's SHA-256 is `82300ba83d76107f26fdfdaaadc451d69a218ad7c238a5442d07105f8c0c7e93`.
+
+## Reproduce the figures
+
+Figure 1 follows the released model from its input features through the transformer to its two outputs. The diagram can be drawn from a fresh checkout. [Algorithm PDF](diagrams/ball-forecast-algorithm.pdf) · [Feature encoding](../src/rogernet/models/features.py) · [Transformer implementation](../src/rogernet/models/mlx_models.py)
+
+```bash
+.venv/bin/python docs/diagrams/draw_algorithm.py
+```
+
+Figure 2 uses saved predictions and human ball marks from the run above. Of the 954 test windows with a visible target near both forecast times, the script selects the first clip by ID and its earliest eligible cutoff. The choice is independent of forecast error. Circles show input positions in time order, open squares show predictions, and crosses show the human marks used for scoring. [Held-out forecast PDF](diagrams/heldout-ball-forecast.pdf) · [Selection and plotting code](diagrams/plot_heldout.py)
+
+```bash
+.venv/bin/python docs/diagrams/plot_heldout.py
+```
+
+To generate the same type of figure from a new run, first prepare the [pinned RacketVision release](forecast-experiments.md#m0--which-observations-can-we-trust), then run the commands below. The plotting script prints the clip, cutoff, label times and pixel errors so you can check the figure against that run.
+
+```bash
+.venv/bin/python -m rogernet run configs/m2_racketvision.yaml --backend mlx --seed 1
+.venv/bin/python docs/diagrams/plot_heldout.py --run-dir runs/m2_racketvision/latest
+```

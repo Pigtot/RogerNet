@@ -8,6 +8,8 @@ Remote: `https://github.com/Pigtot/RogerNet.git` (branch `main`). SSH users can 
 1. `docs/project-brief.txt`: the user's full brief (rules on causality, figures, honesty). It wins over everything else.
 2. `docs/PLAN.md`: milestones M0–M4, code layout, dataset verdicts, interdisciplinary ideas.
 3. Figures are static PNG/PDF only (no HTML/dashboards). Explain things at a high-school level.
+   Model documentation uses black-and-white, single-column scientific figures with readable labels.
+   Draw algorithms from the implementation and plot trained examples from saved predictions and their scoring labels.
 
 The [README](README.md) maps the working experiments. For commands, results and limits, see
 [ball forecasting](docs/forecast-experiments.md) and [player motion and replay](docs/motion-and-replay.md).

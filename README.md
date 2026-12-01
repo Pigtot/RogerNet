@@ -2,9 +2,17 @@
 
 Pause a tennis rally as the ball crosses the net. From the positions you’ve already seen, where would you put the ball a fifth of a second later? RogerNet tests that question in real match footage and in a simulator where the full flight is known. It also explores what happens when a player can choose between several returns.
 
-![Four RogerNet experiments connect simulated flights, human ball labels, simulated rallies and estimated player poses to the question each can answer.](docs/diagrams/project-map.png)
+## The trained ball forecaster
 
-Each row starts with the evidence available to that experiment. A simulated flight has a known path through space. In a broadcast, human labels locate the ball in the picture, while software estimates the players’ poses. [Printable project map](docs/diagrams/project-map.pdf)
+<img src="docs/diagrams/ball-forecast-algorithm.png" width="410" alt="Past ball marks are encoded by position, visibility and time. A transformer with four attention heads predicts two offsets from the last visible ball position.">
+
+**Fig. 1. Ball forecasting algorithm.** Given the last second of human ball marks, the released transformer predicts two positions in the camera image. Both predictions use the same observations through the cutoff. [Vector PDF](docs/diagrams/ball-forecast-algorithm.pdf) · [Model and inference code](docs/pretrained-model.md)
+
+<img src="docs/diagrams/heldout-ball-forecast.png" width="455" alt="Five observed ball positions and two model forecasts plotted against later human labels. Each dotted segment connects a forecast to the label used to score it.">
+
+**Fig. 2. One forecast on a held-out match.** At 1.12 s in RacketVision clip `match100_000`, the model had seen five ball marks. Its 0.20 s and 0.50 s forecasts missed the later human marks by **37.6 pixels** and **55.4 pixels**, respectively. The marks fell 0.16 s and 0.56 s after the cutoff, both within the scoring tolerance of 0.06 s. [Vector PDF](docs/diagrams/heldout-ball-forecast.pdf) · [Sample selection and reproduction](docs/pretrained-model.md#reproduce-the-figures)
+
+Across the 43 held-out clips, this checkpoint averaged **85.5 pixels** of error near 0.20 s on 1,662 scored windows and **142.2 pixels** near 0.50 s on 2,010. There were 2,941 eligible windows at each horizon. [Results and baseline comparisons](docs/forecast-experiments.md#m2--where-will-the-ball-appear-in-a-broadcast)
 
 ## Choose an experiment
 
@@ -14,14 +22,6 @@ Each row starts with the evidence available to that experiment. A simulated flig
 | **See whether physics helps** predict a ball in flight | [Illustrated guide (PDF)](docs/guide/tennis-forecast-lab.pdf) · Follow a simulated shot from the first noisy observations to the final error. |
 | **Compare predictions with human ball marks** in held-out matches | [Ball forecasting experiments](docs/forecast-experiments.md) · Reproduce the real-video comparison, including how often a target could be scored. |
 | **Explore player motion or a possible return** | [Players, rackets and rally replay](docs/motion-and-replay.md) · Try a synthetic swing, compare several rally continuations, or inspect a local match frame. |
-
-## How a real forecast earns a score
-
-![Timeline showing past observations, the forecast cutoff and two guesses. A human mark near 0.2 seconds supports scoring the first guess. The second has no nearby mark.](docs/diagrams/forecast-cutoff.png)
-
-Imagine a person marks the ball 0.22 seconds after you pause. That mark falls within the experiment’s 0.06-second allowance for the 0.20-second guess, so its distance from the guess counts. If no mark falls near 0.50 seconds, that guess has no score. [Printable timeline](docs/diagrams/forecast-cutoff.pdf)
-
-In two runs on the same held-out clips, the ball-only transformer missed by **83–86 pixels** on average near 0.2 seconds. Extending the ball’s last estimated speed and direction missed by **129 pixels**. A human mark supported scoring 1,662 of 2,941 eligible windows at that horizon. [Experiment settings, results and coverage](docs/forecast-experiments.md#m2--where-will-the-ball-appear-in-a-broadcast)
 
 ## Run a first experiment
 
