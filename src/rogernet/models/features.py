@@ -3,6 +3,7 @@
 #
 # Per prefix frame the network gets ONE compact embedding input:
 #   [Δx, Δy, …]   position relative to the last observed position (÷ scale), 0 if missing
+#   image xy      optional last visible position scaled to [-1, 1] within the video frame
 #   visible       1 if the ball has a valid position, 0 if missing (missing ≠ position 0!)
 #   time          seconds relative to t0, ÷ prefix length (so it runs from ≈ −1 to 0)
 #   racket        optional x/y displacements and visibility per keypoint on the same frame
@@ -33,6 +34,12 @@ class Normalizer:
     target_scale: list[float]
     prefix_s: float
     racket_scale: list[float] | None = None
+    image_size_px: list[int] | None = None
+    mask_image_position: bool = False
+
+    @property
+    def ball_features(self) -> int:
+        return len(self.pos_scale) + N_CONTEXT_FEATURES + (2 if self.image_size_px else 0)
 
     @classmethod
     def fit(cls, w_train: dict, prefix_s: float, *, include_racket: bool = False) -> Normalizer:
@@ -54,6 +61,10 @@ class Normalizer:
         values = asdict(self)
         if self.racket_scale is None:
             del values["racket_scale"]
+        if self.image_size_px is None:
+            del values["image_size_px"]
+        if not self.mask_image_position:
+            del values["mask_image_position"]
         return values
 
 
@@ -71,7 +82,14 @@ def prefix_tensors(w: dict, norm: Normalizer) -> dict[str, torch.Tensor]:
     anchor = last_visible(w["prefix_obs"], w["prefix_mask"])
     rel = (w["prefix_obs"] - anchor[:, None]) / np.asarray(norm.pos_scale)
     m = w["prefix_mask"]
-    x = np.concatenate([np.nan_to_num(rel) * m[..., None], m[..., None].astype(float),
+    positions = np.nan_to_num(rel) * m[..., None]
+    if norm.image_size_px is not None:
+        # Two translated but otherwise identical paths can approach different parts of the court.
+        # Keep the last visible image position as context. Missing tokens carry no coordinates.
+        frame_xy = 2 * anchor / np.asarray(norm.image_size_px) - 1
+        frame_xy = np.where(m[..., None] & (not norm.mask_image_position), frame_xy[:, None], 0.0)
+        positions = np.concatenate([positions, frame_xy], axis=-1)
+    x = np.concatenate([positions, m[..., None].astype(float),
                         (w["prefix_t"] / norm.prefix_s)[..., None]], axis=-1)
     if norm.racket_scale is not None:
         rel_r, visible = _racket_positions(w, anchor)
