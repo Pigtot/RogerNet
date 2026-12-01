@@ -57,17 +57,47 @@ def draw_forecast(folder: Path, sample: dict) -> None:
     forecast = np.array(sample["predictions_xy_px"])
     later = np.array(sample["scoring_labels_xy_px"])
 
-    fig, ax = plt.subplots(figsize=(3.5, 3.65))
-    fig.subplots_adjust(left=0.18, right=0.96, bottom=0.205, top=0.814)
+    reference = np.asarray(sample.get("reference_predictions_xy_px", []), dtype=float).reshape(
+        -1, 2
+    )
+    paired = bool(len(reference))
+    fig, ax = plt.subplots(figsize=(3.5, 4.1 if paired else 3.65))
+    fig.subplots_adjust(left=0.18, right=0.96, bottom=0.235 if paired else 0.205, top=0.814)
     heading(fig, "Where did the ball appear?", f"Real test clip  ·  {sample['clip_id']}")
     ax.plot(*past.T, "o-", color="0.15", lw=0.7, ms=3.6, label="Past mark", zorder=3)
-    ax.plot(*forecast.T, "s", mfc="white", mec="black", ms=5, label="Forecast", zorder=4)
+    if paired:
+        ax.plot(
+            *reference.T,
+            "^",
+            mfc="0.55",
+            mec="0.25",
+            ms=4.8,
+            label=sample["reference_model"],
+            zorder=3,
+        )
+    ax.plot(
+        *forecast.T,
+        "s",
+        mfc="white",
+        mec="black",
+        ms=5,
+        label=sample.get("model", "Forecast"),
+        zorder=4,
+    )
     ax.plot(*later.T, "x", color="black", mew=1.2, ms=6.1, label="Later mark", zorder=4)
-    for horizon, point, label in zip(sample["horizons_s"], forecast, later, strict=True):
+    # Start each time label left of every symbol in that horizon's cluster.
+    label_x = (
+        np.minimum.reduce([forecast[:, 0], reference[:, 0], later[:, 0]])
+        if paired
+        else forecast[:, 0]
+    )
+    for horizon, point, label, x in zip(
+        sample["horizons_s"], forecast, later, label_x, strict=True
+    ):
         ax.plot(*np.stack([point, label]).T, ls=":", lw=1.1, color="0.2")
         ax.annotate(
             f"+{horizon:.1f} s",
-            point,
+            (x, point[1]),
             xytext=(-6, 0),
             ha="right",
             va="center",
@@ -76,7 +106,7 @@ def draw_forecast(folder: Path, sample: dict) -> None:
     ax.annotate("Last input", past[-1], xytext=(6, 0), va="center", textcoords="offset points")
 
     # Image y grows downwards. Equal scales make the dotted distances meaningful in pixels.
-    points = np.vstack((past, forecast, later))
+    points = np.vstack((past, forecast, later, reference))
     low, high = points.min(axis=0), points.max(axis=0)
     ax.set_xlim(low[0] - 115, high[0] + 65)
     ax.set_ylim(high[1] + 40, low[1] - 35)
@@ -87,7 +117,7 @@ def draw_forecast(folder: Path, sample: dict) -> None:
     fig.legend(
         loc="lower center",
         bbox_to_anchor=(0.5, 0.005),
-        ncols=3,
+        ncols=2 if paired else 3,
         fontsize=9.5,
         handlelength=1.25,
         handletextpad=0.3,
@@ -97,8 +127,15 @@ def draw_forecast(folder: Path, sample: dict) -> None:
 
 
 # --- Export the small public record from a full, local experiment ---
-def select_sample(run: Path, splits: dict) -> dict:
-    with np.load(run / "data/test_predictions.npz") as data:
+def select_sample(
+    run: Path,
+    splits: dict,
+    *,
+    archive_name: str = "data/test_predictions.npz",
+    prediction_key: str = "transformer",
+    reference_key: str | None = None,
+) -> dict:
+    with np.load(run / archive_name) as data:
         candidates = np.flatnonzero(data["future_mask"].all(axis=1))
         if not len(candidates):
             raise ValueError("No test window has a visible label near both forecast times.")
@@ -109,7 +146,7 @@ def select_sample(run: Path, splits: dict) -> dict:
         if match not in splits["test"] or match in splits["train"] or match in splits["val"]:
             raise ValueError("The selected match must occur exclusively in the test split.")
         visible = data["prefix_mask"][row]
-        return {
+        sample = {
             "clip_id": str(data["clip_id"][row]),
             "match_id": match,
             "test_row_index": int(row),
@@ -118,10 +155,13 @@ def select_sample(run: Path, splits: dict) -> dict:
             "visible_inputs_s_from_cutoff": data["prefix_t"][row, visible].tolist(),
             "visible_inputs_xy_px": data["prefix_obs"][row, visible].tolist(),
             "horizons_s": data["nominal_horizons_s"].tolist(),
-            "predictions_xy_px": data["transformer"][row].tolist(),
+            "predictions_xy_px": data[prediction_key][row].tolist(),
             "scoring_labels_s_from_cutoff": data["future_t"][row].tolist(),
             "scoring_labels_xy_px": data["future_true"][row].tolist(),
         }
+        if reference_key:
+            sample["reference_predictions_xy_px"] = data[reference_key][row].tolist()
+        return sample
 
 
 def export_data(run: Path, folder: Path) -> None:

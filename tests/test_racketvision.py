@@ -99,3 +99,27 @@ def test_rackets_follow_same_frames_without_changing_ball_windows():
     assert not with_rackets["prefix_racket_mask"][1, -4].any()
     assert with_rackets["prefix_racket_mask"][0, -3].tolist() == [True, False, True, True, True]
     np.testing.assert_allclose(with_rackets["prefix_t"][:, -3], [-0.2, -0.2])
+
+
+def test_selected_splits_never_load_test_ball_labels(monkeypatch):
+    from types import SimpleNamespace
+
+    from rogernet.data.racketvision import RacketVisionRelease, load_racketvision
+
+    frames = np.arange(21)
+    sample = SimpleNamespace(times_s=frames / 10, cuts_s=np.array([]), label_frames=frames,
+                             label_xy=np.column_stack((frames, frames)))
+    opened = []
+
+    def read_clip(match, rally):
+        assert match != "reserved"
+        opened.append((match, rally))
+        return sample
+
+    release = SimpleNamespace(image_shape=(1080, 1920), revision="fixture", clip=read_clip,
+                              groups={"train": [("first", "000")], "val": [("second", "000")],
+                                      "test": [("reserved", "000")]})
+    monkeypatch.setattr(RacketVisionRelease, "open", lambda: release)
+    data = load_racketvision(splits=("train", "val"))
+    assert set(data.windows) == {"train", "val"}
+    assert opened == [("first", "000"), ("second", "000")]

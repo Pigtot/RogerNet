@@ -35,7 +35,12 @@ def builders_for(settings, normalizer):
 
         extra = {"iTransformer": InvertedTransformer, "TSMixer": TSMixer}
     return (
-        {"RogerNet": base["transformer"], "GRU": base["GRU"], **extra},
+        {
+            "RogerNet": base["transformer"],
+            "RogerNet v1": base["transformer"],
+            "GRU": base["GRU"],
+            **extra,
+        },
         train,
         seed_model,
         predict,

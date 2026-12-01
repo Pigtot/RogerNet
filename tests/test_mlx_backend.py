@@ -125,3 +125,38 @@ def test_short_mlx_training_run(tmp_path):
     again = MLXTransformerForecaster(25)
     again.load_weights(str(tmp_path / "checkpoints" / "m.safetensors"))
     assert np.allclose(train_mlx.predict_metres(again, t, norm), pred, atol=1e-6)
+
+@pytest.mark.parametrize("readout", ["cls", "ordered", "cls_mlp"])
+@pytest.mark.parametrize("motion", [True, False])
+def test_optional_forecast_readout_parity(readout, motion):
+    options = {"d_model": 32, "ff": 64, "layers": 1, "position_dims": 2, "input_features": 4,
+                   "readout": readout, "prefix_steps": 8, "local_motion": motion}
+    torch.manual_seed(0)
+    ref = TransformerForecaster(2, **options).eval()
+    mlx = MLXTransformerForecaster(2, **options)
+    load_from_torch(mlx, ref)
+    x, mask = _inputs(b=5, features=4)
+    x, mask = x[:, -8:].copy(), mask[:, -8:].copy()
+    x[..., -1] = np.linspace(-1, 0, 8)
+    x[..., 2] = mask
+    with torch.no_grad():
+        expected = ref(torch.tensor(x), torch.tensor(mask)).numpy()
+    actual = np.array(mlx(mx.array(x), mx.array(mask)))
+    np.testing.assert_allclose(actual, expected, atol=5e-5, rtol=5e-5)
+    x[~mask] = 47.0
+    np.testing.assert_allclose(np.array(mlx(mx.array(x), mx.array(mask))), expected,
+                               atol=5e-5, rtol=5e-5)
+
+
+def test_local_motion_uses_the_previous_visible_mark_only():
+    ref = TransformerForecaster(2, local_motion=True, position_dims=2, input_features=4)
+    # The gap over the missing mark is 0.4 prefix lengths, starting from the last visible mark.
+    x = torch.tensor([[[0., 0., 1., -1.], [4., 2., 1., -0.8], [99., 88., 0., -0.7],
+                       [6., 1., 1., -0.4], [11., 3., 1., 0.]]])
+    mask = x[..., 2] > 0
+    features = ref._motion(x, mask)
+    torch.testing.assert_close(features[0, 0], torch.zeros(4))
+    torch.testing.assert_close(features[0, 2], torch.zeros(4))
+    torch.testing.assert_close(features[0, 3], torch.tensor([1., -0.5, 0.4, 1.]))
+    x[:, -1] = -123.
+    torch.testing.assert_close(ref._motion(x, mask)[:, :-1], features[:, :-1])

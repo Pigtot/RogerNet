@@ -1,0 +1,7 @@
+# Validation plan for the temporal readout study
+
+Use the same four raw inputs and the published optimizer budget. Fit seeds 0, 1 and 2 to the training split. Select checkpoints by the existing validation loss rule. Read the two validation horizon errors only after training. Do not score test windows during model development.
+
+Compare RogerNet v1, TSMixer, and a two-by-two study of RogerNet's summary versus ordered readout, with and without past-only motion. For the ordered readout, compress each contextualized frame to four learned values, zero missing frames, concatenate the eight positions in order, and map them to the original width through a nonlinear layer. For motion, append the estimated speed along x and y from the previous visible observation, its elapsed time, and a validity flag. Clip extreme normalized rates to limit sensitivity to tiny time gaps. Both factors leave the raw sensor inputs unchanged. The ordered readout adds roughly 1,200 weights to the original 8,932. As a capacity control, compare a similarly sized nonlinear hidden layer on the original single summary vector.
+
+Rank the four factorial arms by the equal-weight mean of the two validation horizon errors, averaged across three seeds. Report both horizons separately. A win at both horizons against v1 and TSMixer is the target. A horizon trade-off will be reported. The capacity control and TSMixer are references, outside winner selection. Freeze the chosen model before its held-out test run.
