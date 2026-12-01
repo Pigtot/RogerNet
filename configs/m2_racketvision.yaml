@@ -1,0 +1,28 @@
+# M2 — forecast the ball's image position from visible RacketVision annotations.
+# Run: .venv/bin/python -m rogernet run configs/m2_racketvision.yaml --live
+
+experiment: m2_racketvision
+seed: 0
+
+window:
+  prefix_s: 1.0
+  stride_s: 0.12
+  min_visible: 2
+  max_prefix_labels: 8
+  horizons_s: [0.2, 0.5]
+  target_tolerance_s: 0.060  # Score a visible human label within 60 ms of the requested horizon.
+
+models:
+  gru: {hidden: 32, layers: 1}
+  transformer: {d_model: 32, heads: 4, layers: 1, ff: 64, dropout: 0.0}
+
+train:
+  backend: mlx  # Both models train sequentially on the Apple GPU; torch is the reference backend.
+  device: auto  # PyTorch only. Use the device selected by RogerNet unless overridden.
+  mlx_tf32: false
+  epochs: 25
+  patience: 6
+  batch_size: 128
+
+baselines:
+  cv_K: [2, 3, 5]  # Pick how many recent ball positions to fit using validation only.

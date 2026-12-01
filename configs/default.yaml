@@ -1,0 +1,20 @@
+# ------------------------------------------------------------
+# default.yaml — project-wide settings (read by rogernet.config).
+# Every run copies the config it used into its run folder.
+# ------------------------------------------------------------
+
+seed: 0
+device: auto            # auto = mps if available, else cpu. Or: cpu / mps
+
+paths:
+  data_root: data       # git-ignored; raw downloads live in data/raw/<source>/
+  outputs_root: outputs # generated figures/reports (acquisition/ subfolder is git-ignored)
+  runs_root: runs       # experiment runs (git-ignored)
+
+acquisition:
+  budget_gb: 5.0        # total transfer budget across all downloads (brief: 5 GB initial)
+  max_retries: 3        # bounded retries per download
+  retry_wait_s: 10      # wait between retries (be polite to servers / rate limits)
+  youtube:
+    max_height: 1080    # never fetch above 1080p
+    max_filesize_mb: 400

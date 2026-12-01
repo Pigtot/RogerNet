@@ -1,0 +1,70 @@
+# ------------------------------------------------------------
+# m3_smoke.yaml — tiny version of m3_diagnostics.yaml for fast end-to-end checks (NOT for results).
+# Run:  python -m rogernet run configs/m3_smoke.yaml
+# Redraw figures only:  python -m rogernet plot runs/m3_diagnostics/latest
+# Every value here is an engineering CHOICE, not a measured requirement.
+# ------------------------------------------------------------
+
+experiment: m3_smoke
+seed: 0                      # master seed (data, splits, noise); model seeds listed below
+fps: 50                      # sensor frame rate (Hz)
+
+data:                        # same simulator recipe as M1
+  n_trajectories: 240        # groundstroke-like drives; split 70/15/15 by WHOLE trajectory
+  n_regime_test: 60          # "lob" flights: a changed initial-condition regime, test only
+  min_duration_s: 1.0
+
+window:
+  prefix_s: 0.40
+  horizon_s: 0.50
+  stride_s: 0.06
+  min_visible: 3
+
+sensor:          {noise_m: 0.03, dropout: 0.10}   # training/validation/nominal test
+stress_sensor:   {noise_m: 0.08, dropout: 0.35}   # harder test: more noise, more missed frames
+
+models:
+  transformer: {d_model: 64, heads: 4, layers: 2, ff: 128, dropout: 0.0}
+  gru:         {hidden: 96, layers: 2}
+  pinn:        {d_model: 64, heads: 4, layers: 2, ff: 128, dropout: 0.0,   # same encoder as the transformer
+                context_dim: 32, head_width: 128, head_layers: 3}         # tanh continuous-time head
+
+pinn_loss:
+  lambda_prefix: 1.0         # weight of "pass through the observed prefix detections"
+  lambda_physics: 1.0        # weight of the ODE residual (dimensionless). NOT tuned: a starting choice
+  n_collocation: 16          # random physics query times per window per step (prefix + future)
+  eval_grid: 24              # fixed query times for validation and landscapes
+
+train:
+  epochs: 2
+  batch_size: 64
+  lr: 0.001
+  weight_decay: 0.0001
+  patience: 1000             # early stopping OFF, so "25/50/75/100% of training" are fixed step counts.
+                             # The kept checkpoint is still the epoch with the lowest VALIDATION data loss.
+  grad_clip: 1.0
+  device: cpu                # smoke check runs on the CPU
+  log_every: 50              # copy buffered logs from the GPU every 50 steps
+  n_snapshots: 10            # weight snapshots for paths/progress (incl. exact 0/25/50/75/100%)
+
+device_overrides: {}         # e.g. {GRU: cpu}: GRUs measured ~2x slower on mps (docs/benchmark.md)
+
+model_seeds: [0, 1]          # full per-module diagnostics are recorded for the FIRST seed only
+
+diagnostics:
+  progress_windows: 64       # validation windows scored at 0/25/50/75/100% of training
+  residual_windows: 40       # validation windows (one per flight) for the residual heatmaps
+  residual_t0_s: 0.30        # their cutoff time after the hit (nearest available)
+  residual_grid: 61          # query times from the start of the prefix to the end of the horizon
+  landscape_windows: 128     # fixed TRAINING subset for the loss-landscape slices
+  landscape_grid: 7          # 7 × 7 loss evaluations per model
+  alpha_range: [-1.4, 0.6]   # along d1 = final − initial weights (−1 = initial, 0 = final)
+  beta_range: [-1.0, 1.0]    # along d2 = filter-normalised random direction, same length as d1
+  landscape_seed: 0
+
+baselines:
+  cv_K: [3, 5, 8]
+  drag_fit_windows: 60
+
+report_horizons_s: [0.2, 0.5]
+bootstrap: 50

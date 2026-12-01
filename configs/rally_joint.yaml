@@ -1,0 +1,37 @@
+# ------------------------------------------------------------
+# rally_joint.yaml — Rally Continuation, milestone R3: learned JOINT forecast (ball + both players).
+# Run:  python -m rogernet rally train configs/rally_joint.yaml --seed 0
+# Every value is an engineering CHOICE, not a measured requirement.
+# ------------------------------------------------------------
+
+experiment: rally_joint
+seed: 0                         # master seed: rallies, sensor noise, split, model init
+n_rallies: 3000                 # synthetic rallies; split 70/15/15 by WHOLE rally before windowing
+
+window:
+  fps: 50
+  prefix_s: 1.0                 # the model sees the last 1.0 s (ball + A + B, same frames)
+  horizon_s: 1.0                # and predicts the next 1.0 s directly (all horizons at once)
+  stride_s: 0.1                 # one cutoff every 0.1 s inside each rally
+  min_ball_visible: 5
+
+report_horizons_s: [0.2, 0.5, 1.0]
+
+models:                         # name: architecture + size (all far below the 10M-parameter cap)
+  transformer_k3: {arch: transformer, K: 3, d: 128, heads: 4, layers: 3, ff: 256, backend: mlx}
+  transformer_k1: {arch: transformer, K: 1, d: 128, heads: 4, layers: 3, ff: 256, backend: mlx}
+  gru_k1:         {arch: gru, K: 1, hidden: 128, layers: 2, backend: torch, device: mps}
+  # measured 2026-11-30, batch 256, 50-step steady state: GRU 10.1k ex/s on MPS vs 5.9k on CPU
+
+train:
+  epochs: 60
+  batch_size: 256
+  lr: 0.001
+  weight_decay: 0.0001
+  patience: 8
+  grad_clip: 1.0
+  wta_weight: 0.5
+
+backend_timing_steps: 100       # time the SAME training step on MLX (GPU), PyTorch MPS, PyTorch CPU
+procedural_eval_windows: 1500   # procedural baseline is slow: scored on every n-th test window
+bootstrap: 500

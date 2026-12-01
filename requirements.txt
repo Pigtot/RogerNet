@@ -1,0 +1,40 @@
+# ------------------------------------------------------------
+# RogerNet runtime dependencies (macOS / Apple Silicon)
+# Install with:  .venv/bin/pip install -r requirements.txt
+# Dev tools (Jupyter, tests, linting) live in requirements-dev.txt
+# ------------------------------------------------------------
+
+# --- Core deep learning (PyTorch with Apple "mps" GPU support built in) ---
+torch==2.15.0
+torchvision==0.29.2
+torchaudio==2.11.1
+
+# --- Numerics and data handling ---
+numpy==2.5.5
+scipy==1.18.1
+pandas==3.1.2
+scikit-learn==1.9.1
+
+# --- Images and plotting ---
+pillow==13.0.0
+matplotlib==3.11.2
+seaborn==0.13.2
+
+# --- Training utilities ---
+tqdm==4.70.1           # progress bars
+tensorboard==2.21.0    # training curves: tensorboard --logdir runs
+
+# --- Config, secrets, HTTP ---
+PyYAML==6.0.4          # read config .yaml files
+python-dotenv==1.2.4   # load secrets from .env (never commit .env)
+requests==2.34.2       # download datasets / call APIs
+huggingface_hub==2.5.0 # `hf download` for datasets (RacketVision, CalTennis, ...)
+
+# --- Video acquisition ---
+# Also needs Homebrew tools: ffmpeg (decode/probe) and deno (JS runtime yt-dlp uses for YouTube)
+yt-dlp==2026.11.23     # ONLY for Creative-Commons or own-upload videos (see acquisition/youtube.py)
+
+# --- Apple accelerators (benchmarked by `python -m rogernet accel`) ---
+mlx==0.32.5            # Apple's array framework: trains on the GPU (+ M5 GPU neural accelerators)
+mlx-metal==0.32.5      # MLX's Metal (GPU) backend
+coremltools==9.0       # export to Core ML: the ONLY public route to the Neural Engine (inference, fp16)

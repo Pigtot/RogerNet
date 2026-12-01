@@ -1,0 +1,167 @@
+# ------------------------------------------------------------
+# sources.yaml — the SOURCE MANIFEST (brief: "maintain a small source manifest").
+#
+# One entry per data source. The acquisition CLI reads this file; the exact
+# revision actually downloaded is recorded in data/inventory/inventory.json.
+#
+# Provenance vocabulary for each quantity:
+#   measured      = a sensor recorded it (mocap marker, Hawk-Eye camera system)
+#   annotated     = a human labelled it by hand
+#   detected      = a model produced it from pixels
+#   interpolated  = filled in between other values (NOT an observation)
+#   reconstructed = fitted/lifted from other data (e.g. 3D from 2D)
+#
+# A code licence does NOT clear broadcast-footage rights. "rights_note" records
+# what we have NOT independently cleared. Personal, non-commercial study only.
+# ------------------------------------------------------------
+
+racketvision-tennis:
+  kind: hf
+  repo_id: linfeng302/RacketVision
+  repo_type: dataset
+  allow_patterns: ["README.md", "tennis/*"]
+  url: https://huggingface.co/datasets/linfeng302/RacketVision
+  code_url: https://github.com/OrcustD/RacketVision
+  paper: https://arxiv.org/abs/2511.17045
+  licence: MIT (dataset card tag)
+  rights_note: >-
+    Clips come from professional broadcasts (per paper, sourced from YouTube). MIT tag does not
+    establish broadcast redistribution rights. Keep video and frames local; don't share screenshots.
+  units: {ball: "image pixels (x right, y down)", racket: "image pixels, 5 keypoints + bbox"}
+  fps: "per video; verify with ffprobe (do not assume)"
+  provenance:
+    tennis/all/*/csv/*_ball.csv: "annotated (sparse manual) — verify Visibility semantics"
+    tennis/all/*/racket/*/*.json: "annotated (sparse manual racket keypoints)"
+    tennis/interp_ball: "interpolated — NOT observations; never an input across t0"
+    tennis/merged_racket: "mix of annotated + predicted/interpolated — audit before use"
+    tennis/info/*.json: "official split + sample format; contains future_rkt (NOT a causal input)"
+  local_dir: data/raw/racketvision
+
+caltennis:
+  kind: hf
+  repo_id: demalenk/caltennis
+  repo_type: dataset
+  metadata_files: ["README.md", "metadata_mini.jsonl"]
+  selector: caltennis_smallest_complete_session   # see acquisition/selectors.py
+  url: https://huggingface.co/datasets/demalenk/caltennis
+  licence: CC BY-NC 4.0
+  rights_note: Practice/match play by consenting players (IRB stated). Not pro tour footage.
+  units: {calibration: "see calib.json per camera", timestamps: "seconds? verify *_timestamps.npy"}
+  fps: "60 Hz stated; verify"
+  provenance:
+    video: measured (camera pixels)
+    calibration: reconstructed (camera calibration)
+    3d_pose: "NOT provided as ground truth — multi-view consistency is a label-free proxy"
+  local_dir: data/raw/caltennis
+
+hawkeye-courtvision:
+  kind: git
+  repo: https://github.com/ryurko/hawkeye
+  url: https://github.com/ryurko/hawkeye
+  licence: none stated (scraped from Grand Slam CourtVision feeds)
+  rights_note: Scraped data, no licence. Personal study only; don't redistribute.
+  units: {ball_xyz: "metres; origin at net centre; z up (verify)", time: "NONE — no timestamps"}
+  provenance:
+    ball_trajectory: "measured by Hawk-Eye, sampled only at hit/peak/net/bounce"
+    play_by_play: "official match data (serve speed, spin rpm, outcome)"
+  local_dir: data/raw/hawkeye
+
+tennis-mocap:
+  kind: git
+  repo: https://github.com/jdpulgarin/Tennis-MoCap
+  url: https://github.com/jdpulgarin/Tennis-MoCap
+  licence: CC BY-SA 3.0 (README)
+  rights_note: Lab capture of league players; not professional match data; no ball.
+  units: {joints: "BVH (verify units/axes in file header)"}
+  fps: "100 Hz stated (Optitrack Flex V100)"
+  provenance:
+    joints: "measured (marker mocap), exported as 23-point BVH skeleton"
+  local_dir: data/raw/tennis-mocap
+
+fine-tennis10:
+  kind: hf
+  repo_id: madou-ai/Fine-Tennis10
+  repo_type: dataset
+  status: deferred-to-M4   # gated: user must log in + accept terms on HF themselves
+  url: https://huggingface.co/datasets/madou-ai/Fine-Tennis10
+  licence: CC BY-NC 4.0 (auto-approved gate)
+  provenance:
+    3D_Skeleton: "reconstructed (lifted) — check for bidirectional/full-clip smoothing"
+    2D_Skeleton: detected
+    Ball: "detected? (frame-level 2D) — verify"
+  local_dir: data/raw/fine-tennis10
+
+youtube:
+  kind: youtube
+  rule: >-
+    Only videos with a Creative Commons licence reported by YouTube, or the user's own uploads
+    (use YouTube Studio/Takeout export for those). No cookies, logins, paywalls or DRM bypass.
+    Being publicly watchable is NOT download permission.
+  local_dir: data/raw/youtube
+
+mens-match-charting:
+  kind: release-files
+  repo_id: JeffSackmann/tennis_MatchChartingProject
+  url: https://github.com/JeffSackmann/tennis_MatchChartingProject
+  revision: 1813a1309b7ed7ebf1c7e884b32bf675d00e4edf
+  licence: CC BY-NC-SA 4.0 (publisher README)
+  rights_note: Credit the Tennis Abstract Match Charting Project and its volunteer contributors.
+  units: {date: "YYYYMMDD match date", shots: "ordered categorical codes within a point"}
+  provenance: {shots: "volunteer-entered 1st and 2nd shot strings; other point fields are derived"}
+  local_dir: data/raw/mens-match-charting
+  # Sizes and Git blob IDs from this exact published commit's tree.
+  files:
+    README.md: {size: 4805, blob: 4615df62170830f15bd84876c26ccf20e56437d0}
+    data_dictionary.txt: {size: 2649, blob: 2c38a9ecb9a0ebbc0c9b8d931fbf4695af7925ec}
+    charting-m-matches.csv: {size: 1141817, blob: 7bf0d44611caf3c2becfb77d47db70da57fab4cd}
+    charting-m-points-2020s.csv: {size: 56590483, blob: daa057d60f24dc74b6cdc93b92b17192bdd3c04a}
+
+mens-results-2026:
+  kind: hf
+  repo_id: Aneeshers/tennis-sackmann-archive
+  repo_type: dataset
+  revision: 8ac86f7c62889b5d5c4cfec4c6403edcb8c5d993
+  url: https://huggingface.co/datasets/Aneeshers/tennis-sackmann-archive
+  licence: CC BY-NC-SA 4.0 (dataset card and upstream README)
+  rights_note: Credit Jeff Sackmann / Tennis Abstract and the archival mirror maintained by Aneeshers.
+  units: {tourney_date: "YYYYMMDD tournament start, not individual match time", score: "sets and games"}
+  provenance: {results: "archived match records compiled by Jeff Sackmann / Tennis Abstract"}
+  local_dir: data/raw/mens-results-2026
+  allow_patterns:
+    - README.md
+    - atp/UPSTREAM_README.md
+    - atp/atp_matches_2026.csv
+    - atp/atp_matches_futures_2026.csv
+    - atp/atp_matches_qual_chall_2026.csv
+
+pro-results-nov2026:
+  kind: release-files
+  repo_id: tennisdataset.com
+  url: https://tennisdataset.com/atp-tennis-dataset/
+  revision: 57959c996cd742005961f8816545c5e7095a2e49dacc63ae3f9967fe7a7b87d0
+  licence: CC BY 4.0 (free 30-day sample on the publisher's ATP dataset page)
+  rights_note: Attribute Cito / TennisDataset.com. The licence here covers the free sample.
+  units: {match_date: "ISO calendar date", score_raw: "sets and games", duration_minutes: "minutes"}
+  provenance: {results: "publisher-compiled records", elo: "derived by publisher"}
+  local_dir: data/raw/pro-results-nov2026
+  files:
+    tennis-matches-sample-30d.csv:
+      url: https://tennisdataset.com/datasets/tennis/tennis-matches-sample-30d.csv
+      etag: '"57959c996cd742005961f8816545c5e7095a2e49dacc63ae3f9967fe7a7b87d0"'
+      size: 333536
+      sha256: 2868143ad7a50432da233e31b599102e18dfe99e24ed797890d118566bd71a9f
+
+ao-2024-tracking-sample:
+  kind: release-files
+  repo_id: hawkilol/tennisSlamBallTracking
+  revision: f97a9b31e64eab8485474398414dd26523871f64
+  url: https://github.com/hawkilol/tennisSlamBallTracking
+  local_dir: data/raw/ao-2024-tracking-sample
+  licence: Repository carries GPL-3.0. Underlying tournament tracking rights are not specified separately.
+  rights_note: Publisher-released research sample for private study. Preserve source attribution and keep raw records local.
+  units: {coordinates: "native CourtVision fields; verify conventions before use"}
+  provenance: {tracking: "CourtVision-derived tracking records published by the paper's authors; separate from RacketVision footage"}
+  files:
+    README.md: {size: 135, blob: f5a0f74fe7feb016c47b3eea97d00e619b4e288b}
+    LICENSE: {size: 35149, blob: f288702d2fa16d3cdf0035b15a9fcbc552cd88e7}
+    all_json/australian_open/atp/atp_AO_Open_year_2024_MS101_tracking_data.json: {size: 3729241, blob: 326305da0183e8f894cff417efff08ab9bf81fe0}

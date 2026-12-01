@@ -1,0 +1,50 @@
+# ------------------------------------------------------------
+# youtube_candidates.yaml — CANDIDATE videos found 2026-11-30 (NOT yet downloaded).
+#
+# Licence = what YouTube reports via yt-dlp metadata (checked, no download).
+# Only "Creative Commons Attribution" entries may be fetched by
+#   python -m rogernet acquire youtube <url> --permission creative-commons
+# The uploader's CC label does not prove they own the rights to the EVENT
+# (e.g. fan-filmed ATP matches): rights_note records that open question.
+# ------------------------------------------------------------
+
+checked: 2026-11-30
+rejected:
+  tennis-tv:
+    channel: https://www.youtube.com/@TennisTV
+    licence: Standard YouTube License (6 of 6 recent uploads checked; 1080p, 25–50 fps)
+    decision: NOT downloadable under our rule — watch only. Publicly watchable ≠ permission to download.
+  tiburon-challenger:
+    licence: Creative Commons Attribution
+    decision: skip — 240–480p, 30 s promos
+
+candidates:
+  mptennis:
+    channel: MPTennis
+    licence: Creative Commons Attribution (5/5 checked)
+    quality: 2160p @ 30 fps (older uploads 720p)
+    content: player-creator filming his own pro-tournament / college matches; long videos
+    rights_note: uploader is a participant; opponents/venue rights not independently verified
+    examples:
+      - {id: MHy3tAIlY9g, s: 4225, q: 720p30, title: "Singles vs Franklin Pierce"}
+      - {id: MVuKYsBQXoA, s: 1500, q: 2160p30, title: "He Switched to the Defyer 98. Then He Beat Me 6-2, 6-3"}
+      - {id: EkfYiAzv1wQ, s: 908, q: 2160p30, title: "I Had 5 Days to Prepare for a Pro Tennis Match"}
+    caution: vlog-style edits (talking, cuts) — needs scene-cut detection and manual rally selection
+  zootennis:
+    channel: ZooTennis.com
+    licence: Creative Commons Attribution (all checked)
+    quality: 1080p @ 60 fps (some 30 fps)
+    content: ITF junior / college / USTA national finals; mostly fixed elevated or behind-court camera
+    rights_note: tournament footage filmed by a journalist; event rights not independently verified
+    examples:
+      - {id: d_tIL7z6FKo, s: 478, q: 1080p60, title: "ITF J300 Indian Wells Boys Final 2024"}
+      - {id: jx76v05TBbc, s: 322, q: 1080p60, title: "2019 Junior Orange Bowl Boys 14s final"}
+    already_downloaded: [fPQZxd5mUAA, l8VN-bkQNAM]
+  court-level-fans:
+    channel: Court Level Fans
+    licence: Creative Commons Attribution (5/5 checked)
+    quality: 720–1080p @ 25–50 fps, 20–60 s clips
+    content: ATP pros (Federer, Nadal, Raonic, Giron) filmed from court level at tour events
+    rights_note: fan-filmed footage of ATP events; ATP/tournament rights not independently verified
+    caution: MANY CLIPS ARE SLOW MOTION — frame timestamps are not real time. Exclude or label;
+             never use slowed clips for speed/physics without a verified time-scale factor.

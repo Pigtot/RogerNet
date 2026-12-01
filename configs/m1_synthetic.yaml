@@ -1,0 +1,52 @@
+# ------------------------------------------------------------
+# m1_synthetic.yaml — Phase 1: synthetic free-flight forecasting.
+# Run:  python -m rogernet run configs/m1_synthetic.yaml --seed 0
+# Every value here is an engineering CHOICE, not a measured requirement.
+# ------------------------------------------------------------
+
+experiment: m1_synthetic
+seed: 0                      # master seed (data, splits, noise); model seeds listed below
+fps: 50                      # sensor frame rate (Hz)
+
+data:
+  n_trajectories: 3000       # groundstroke-like drives; split 70/15/15 by WHOLE trajectory
+  n_regime_test: 400         # "lob" flights: a changed initial-condition regime, test only
+  min_duration_s: 1.0        # flights must outlast prefix (0.4 s) + horizon (0.5 s)
+
+window:
+  prefix_s: 0.40
+  horizon_s: 0.50
+  stride_s: 0.06
+  min_visible: 3
+
+sensor:          {noise_m: 0.03, dropout: 0.10}   # training/validation/nominal test
+stress_sensor:   {noise_m: 0.08, dropout: 0.35}   # harder test: more noise, more missed frames
+
+models:
+  gru:         {hidden: 96, layers: 2}
+  transformer: {d_model: 64, heads: 4, layers: 2, ff: 128, dropout: 0.0}
+
+train:
+  epochs: 40
+  batch_size: 64
+  lr: 0.001
+  weight_decay: 0.0001
+  patience: 8
+  grad_clip: 1.0
+  backend: mlx  # Apple GPU via MLX (default since 2026-12-01); "torch" = PyTorch reference (uses `device`)
+  mlx_tf32: false  # keep FULL float32 on the M5 GPU (TF32 mode: ~1.5x faster on big models, rel. error ~1e-3)
+  device: mps   # torch backend only. Apple GPU. Measured 2026-12-01 (batch 64, logging buffered): transformer 246 vs 231 steps/s
+                # on CPU; GRU is ~2x SLOWER on mps (101 vs 202 steps/s: recurrent steps run one by one).
+                # MLX (GPU + M5 neural accelerators) trained the same transformer ~3x faster than mps in
+                # `python -m rogernet accel` — a possible future backend. Neural Engine = inference only (Core ML).
+
+model_seeds: [0, 1, 2]
+
+baselines:                   # settings chosen on the VALIDATION split only
+  cv_K: [3, 5, 8]
+  kalman_q: [5, 20, 50, 200, 1000]
+  kalman_r: [0.01, 0.03, 0.1]
+  drag_fit_windows: 400      # training windows used to estimate the drag constant k
+
+report_horizons_s: [0.2, 0.5]
+bootstrap: 1000

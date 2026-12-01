@@ -1,0 +1,20 @@
+# ------------------------------------------------------------
+# RogerNet development tools (not needed to run the model)
+# Install with:  .venv/bin/pip install -r requirements-dev.txt
+# This also installs everything in requirements.txt.
+# ------------------------------------------------------------
+
+-r requirements.txt
+
+# --- Notebooks ---
+jupyterlab==4.6.6      # start with: jupyter lab
+ipykernel==7.4.0       # lets Jupyter/VS Code use this .venv as a kernel
+ipywidgets==8.1.9      # interactive widgets + tqdm progress bars in notebooks
+
+# --- Testing and linting ---
+pytest==9.2.0          # run tests: pytest
+ruff==0.17.6           # lint + format: ruff check . / ruff format .
+
+# --- Packaging basics ---
+setuptools==84.2.1
+wheel==0.48.0

@@ -1,0 +1,42 @@
+# --- Python virtual environment (recreate from requirements.txt) ---
+.venv/
+
+# --- Python caches / build output ---
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+build/
+dist/
+
+# --- Datasets and model weights (too large for git) ---
+data/*
+!data/.gitkeep
+checkpoints/
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+
+# --- Experiment logs ---
+runs/
+logs/
+wandb/
+
+# --- Editor / OS junk ---
+.DS_Store
+.vscode/
+.idea/
+.ipynb_checkpoints/
+
+# --- Secrets ---
+.env
+.env.*
+
+# --- Local machine snapshot and the original teaching archive with its data tables ---
+/docs/environment.json
+/docs/reference/teaching-v0/
+
+# --- Generated outputs (may contain broadcast frames: never commit/share) ---
+outputs/

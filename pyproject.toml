@@ -1,0 +1,32 @@
+# ------------------------------------------------------------
+# pyproject.toml — makes `src/rogernet` an installable package so
+# `python -m rogernet <command>` works from anywhere in the repo.
+# Install (editable) with:  .venv/bin/pip install -e .
+# Pinned dependency versions live in requirements*.txt.
+# ------------------------------------------------------------
+
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rogernet"
+version = "0.1.0"
+description = "Tennis Forecast Lab: transformers + physics for tennis ball/player forecasting"
+requires-python = ">=3.12"
+
+[project.scripts]
+rogernet = "rogernet.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.setuptools.package-data]
+"rogernet.match_view" = ["pose.swift"]

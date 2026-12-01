@@ -1,0 +1,206 @@
+CLAUDE PROJECT BRIEF: TENNIS FORECAST LAB
+Research checked: November 30, 2026
+
+ROLE AND GOAL
+
+Act as my ML research engineer and a patient teacher. Build a fun, reproducible local project that predicts future tennis ball motion and, in later stages, player movement or body joints. I have an Apple M5 Max with 128 GB unified memory. I want to learn transformers and physics-informed neural networks (PINNs), understand what the models learn, and see static scientific visuals throughout development.
+
+Explain everything in language a high-school student can follow. Define each technical word the first time it appears. Use a tennis example before an equation. Clearly distinguish published findings, your engineering choices, hypotheses, measured results, and illustrative examples.
+
+Work in small runnable milestones. Begin with a working synthetic experiment and one real-data reader, then expand as data access and validation permit. Do not stop at an architecture proposal or an empty repository. Preserve working milestones. Make routine engineering decisions yourself; ask only for genuinely missing credentials, data permissions, or an important scope choice.
+
+PRIMARY RESEARCH QUESTION
+
+Can historical ball/racket tracks, a compact transformer, and known ball physics improve short-horizon forecasts over simple baselines, especially with noisy or missing detections?
+
+Separate these tasks:
+1. Estimate what is happening now: tracking or reconstruction.
+2. Predict future coordinates from an observed prefix: forecasting.
+3. Predict a future stroke before contact: action anticipation, only with trustworthy contact/stroke labels.
+4. Generate physically controlled humanoid tennis: a much later research project.
+
+The first real-video task is future 2D ball location from past ball and racket observations. Start with roughly 0.2 and 0.5 second horizons; add 1 second only after auditing available sequence length and timestamps. Use frame-based benchmark settings as a separate clearly labeled protocol. For player joints, a separate small Tennis-MoCap experiment is an acceptable early learning branch.
+
+DATA SOURCES AND ACCESS
+
+Review the current primary sources before hardcoding their schemas or availability:
+
+- RacketVision code: https://github.com/OrcustD/RacketVision
+- RacketVision data: https://huggingface.co/datasets/linfeng302/RacketVision
+- RacketVision paper: https://arxiv.org/abs/2511.17045
+- Fine-Tennis10: https://huggingface.co/datasets/madou-ai/Fine-Tennis10
+- Fine-Tennis10 RGB terms: https://huggingface.co/datasets/madou-ai/Fine-Tennis10-RGB
+- Genuine Tennis-MoCap: https://github.com/jdpulgarin/Tennis-MoCap
+- CalTennis: https://huggingface.co/datasets/demalenk/caltennis
+
+Use RacketVision tennis as the primary professional-video source. Its manual ball/racket annotations are sparse; dense trajectories can be predictions or interpolations. Audit each field and retain its provenance. Its sample format includes future_rkt: this is NOT an observed input at forecast time. Inspect the official split and preprocessing rather than assuming it establishes causal generalization.
+
+Fine-Tennis10 provides derived professional-tennis skeleton/ball data with automatic terms-based access; RGB access is separately restricted. Lifted 3D skeletons are estimates, not measured mocap. Use it as an optional pose benchmark after checking timestamps, contact labels, split groups, and temporal processing. Do not assume missing metadata exists.
+
+Tennis-MoCap offers real laboratory motion capture, but it is not a professional match dataset and is not paired with RacketVision. CalTennis has synchronized calibrated multi-view footage but is not professional tour footage or automatically a source of measured 3D ball truth.
+
+Do not join unrelated clips from different datasets as if their ball and skeleton streams were synchronized. If adding player pose to RacketVision, extract it from exactly the same clips and preserve frame identity.
+
+Maintain a small source manifest: URL, release/version, access date, code license, data terms, footage restrictions, sample identifiers, units, FPS/timestamps, joint convention, camera metadata, and whether each quantity is measured, annotated, detected, interpolated, or reconstructed. A code license does not by itself establish broadcast redistribution rights. Respect gates; if access is blocked, continue with synthetic data and document the precise missing step.
+
+ACQUIRE ACTUAL TENNIS VIDEOS, NOT JUST A LIST OF LINKS
+
+This is a personal, non-commercial learning project. I am happy to use professional tour, college, recreational, or Futures/ITF tennis. Implement video acquisition and ingestion as part of the project, then actually run a bounded download when network access and source terms permit. Start with released datasets. Personal use is context, not a blanket download or reuse permission. Record the dataset's stated terms and any unresolved broadcast-rights limitation without claiming to have independently cleared those rights. Do not make unrelated unavailable footage a blocker for the working project.
+
+Use this source order:
+
+1. PROFESSIONAL CLIPS: RacketVision, repo_id="linfeng302/RacketVision", repo_type="dataset". The public release includes actual MP4s under tennis/videos/, tennis labels/tracks under tennis/all/, and tennis split metadata under tennis/info/. A verified example at the research date is tennis/videos/match100_000.mp4. Enumerate the current tree and check the card before downloading; find matching annotation files from the actual release rather than inventing paths. Start with roughly 5-10 small clips and their metadata, then expand. The official repository's full-download example is `hf download linfeng302/RacketVision --repo-type dataset --local-dir source/data`; adapt it to a bounded subset instead of fetching every sport by default.
+
+2. COLLEGE/RECREATIONAL MULTI-VIEW: CalTennis, repo_id="demalenk/caltennis", repo_type="dataset", stated CC BY-NC 4.0. First download README.md and metadata_mini.jsonl. The verified mini index has fields video, timestamps, calibration, session_id, video_id. Group by session_id, choose one small session, and download all its listed camera views plus each corresponding timestamp and calibration file. Use those exact manifest paths. Check session byte size first; the mini name does not guarantee a tiny byte download. Keep synchronized views together when splitting train/test. This is a useful fallback for raw video and geometry even when professional RGB access is unavailable.
+
+3. ADDITIONAL PROFESSIONAL RGB: Fine-Tennis10-RGB, repo_id="madou-ai/Fine-Tennis10-RGB". Its published conditions require non-commercial academic research and forbid redistributing videos or raw frames; do not assume personal study automatically meets an academic-access condition. Use the official Hugging Face gate if eligible, and use the account's normally configured token after access is granted. Do not collect credentials in chat. RGB is packaged in class archives under Videos/; list their current names and sizes before choosing a small applicable archive. Derived skeleton/ball data is in the separate Fine-Tennis10 repository. Match modalities by the published clip identifiers. Continue with RacketVision/CalTennis if this gate is unavailable.
+
+4. FUTURES/ITF, COLLEGE TEAM, CLUB, OR USER VIDEO: Provide a local MP4/MOV importer and a direct-HTTP downloader for footage whose download and intended use are permitted. Search official tournament, college-team, and creator sources for an explicitly downloadable release or an owner-provided source file. Store candidate landing pages and permission status separately from ready-to-download sources. No clearly open Futures/ITF training-video dataset was verified in this research. The ITF content portal has a footage-request route; it is not a bulk open dataset. If appropriate, draft a concise request for footage for private non-commercial ML study, but do not send it on my behalf without authorization. A video being publicly watchable does not establish that it is available for automated download. For my own YouTube uploads, use the official Studio/Takeout export route. Use generic video-download utilities only where the platform and source permit downloading; do not bypass login, paywalls, DRM, or access controls. Keep this practical and continue with available data.
+
+Implement an acquisition module/CLI with these behaviors:
+
+- Discover repository files and record an exact revision. Use the supported huggingface_hub client, such as hf_hub_download for explicit files or snapshot_download with a narrow allow_patterns list. Use repo_type="dataset" and an explicit local_dir. Consult current official API docs rather than guessing signatures. Pin subsequent downloads to the discovered revision so clips and labels match.
+- Make a download plan with exact files, expected bytes, source URLs, and associated metadata. Use the client's dry-run option or repository file-size metadata. Default to a 5 GB initial transfer budget, configurable in the project settings. Within that budget, proceed automatically for accessible released data under its stated terms. If a candidate exceeds the budget, select a smaller session/subset and explain the choice.
+- Resume interrupted downloads through the supported client; use bounded retries and respect rate limits. Validate size/hash where supplied. Keep source files intact, record a local SHA-256 digest, and avoid downloading an identical file again.
+- Example metadata-first commands, verified against the documented Hub CLI: `hf download linfeng302/RacketVision README.md --repo-type dataset --local-dir data/raw/racketvision` and `hf download demalenk/caltennis README.md metadata_mini.jsonl --repo-type dataset --local-dir data/raw/caltennis`. Then enumerate/select actual video and companion paths. A single verified professional-clip example is `hf download linfeng302/RacketVision tennis/videos/match100_000.mp4 --repo-type dataset --local-dir data/raw/racketvision`. Add revision pinning in the implemented workflow. These commands are starting examples, not claims they were run on my Mac.
+- For local footage, preserve the original path/source identity; make copying optional. For direct URLs, accept an explicit source entry with its download permission basis, then stream to a temporary file and atomically finish the download. Do not build an unrestricted site crawler.
+- Use ffprobe/FFmpeg or another verified decoder to inspect codec, dimensions, duration, frame count, average/nominal FPS, and actual presentation timestamps. Detect variable frame rate, corrupt frames, and duplicates. Preserve true time in seconds; do not pretend converted/interpolated frames are independent observations.
+- Initially favor stable, wide, behind-baseline singles footage with a visible court and ball. Detect or mark replays, slow motion, camera cuts, zoom changes, occlusions, and non-play segments. Generate static contact sheets to review the selected clips. Quality matters more than collecting hours immediately.
+- Preserve original match/session IDs and source-time intervals when extracting rallies. Split original matches/sessions before making windows, and detect repeated/uploaded copies across splits. Keep raw footage out of the code repository and follow each source's sharing terms for report screenshots too.
+- Produce a machine-readable inventory and a plain-language acquisition report: what was actually obtained, total bytes and duration, source/terms, missing metadata, and which data is immediately usable. Make a small decoder smoke check and a static sample figure. Acquisition is successful only when real local videos open and match their recorded metadata.
+
+Useful official references for acquisition:
+https://huggingface.co/docs/huggingface_hub/guides/download
+https://huggingface.co/datasets/linfeng302/RacketVision/tree/main/tennis/videos
+https://huggingface.co/datasets/demalenk/caltennis/blob/main/metadata_mini.jsonl
+https://contentportal.itftennis.com/request_footage
+https://contentportal.itftennis.com/terms_and_conditions
+https://support.google.com/youtube/answer/56100
+https://www.youtube.com/static?template=terms
+
+CAUSALITY AND GEOMETRY
+
+Every input must be available at or before forecast time t0. This applies to preprocessing as well as model tensors.
+
+- Split original matches/source videos/rallies before extracting overlapping windows. For mocap, hold out people. For synthetic data, split complete original trajectories before windows.
+- Use validation data to choose settings. Keep the final test split untouched by hyperparameter selection.
+- Do not use future_rkt, future bounce points, full-shot trajectory fitting, centered smoothing, or interpolation across the forecast cutoff as input.
+- Audit full-clip median backgrounds too. For causal evaluation, use a past-only background or a separately established static calibration/background reference, with its provenance declared.
+- Check whether precomputed 3D poses use bidirectional lifting or full-clip smoothing. Cutting such a track at t0 does not necessarily make it causal.
+- A transformer may attend freely to the entire observed prefix. Future targets must remain outside that prefix; use causal masking when generating autoregressively or training predictions at multiple cutoffs within a sequence.
+- Retain timestamp differences, confidence, visibility, and missingness. A missing detection is not coordinate (0,0).
+- Use image coordinates for the initial real-video benchmark. A ground-plane homography approximately maps court points and grounded feet; it does not recover an airborne ball's true court position or height.
+- Metric 3D work requires a camera model plus uncertain depth, multi-view reconstruction, or synthetic 3D truth. Reprojection accuracy alone is not evidence of correct 3D motion or spin.
+- Separate sequence-relative body joints from global court location. Document units and joint order. Do not enforce fixed bone lengths directly on 2D projected skeletons.
+
+MODEL AND BASELINES
+
+Use native arm64 Python and a verified compatible stable PyTorch installation. Prefer ordinary PyTorch operations with MPS and CPU support. Start with float32, record exact dependencies, and select device automatically or by CLI option. Avoid mandatory CUDA extensions, hardcoded .cuda(), NVIDIA Isaac Gym, and CUDA-only attention packages.
+
+Build simple baselines first:
+- Last observed position.
+- Constant velocity estimated from the same observed prefix.
+- A small GRU or LSTM.
+- A fitted physical ODE baseline on the synthetic/calibrated physics task, using exactly the same observed information as the learned methods.
+
+Start the transformer with one compact frame embedding containing available ball/racket/player features, confidence, masks, and time information. A reasonable starting cap is 4 layers, width 256, 4 or 8 attention heads, feed-forward width 1024, batch size 16, and fewer than 10 million parameters. Start smaller if sample count warrants it. These are design choices, not measured requirements. Add ball-to-racket cross-attention as an ablation instead of assuming naive concatenation helps.
+
+Predict several future horizons directly initially. Add optional heads for player root motion, pose, contact time, and stroke type only when valid labels and aligned input data exist. For multiple plausible next shots, predict a small mixture of future trajectories with weights; do not present a single averaged path as the only possible future. Physics propagates a chosen outgoing ball state; it cannot choose a player's intention.
+
+Use frozen, tested perception models to create caches when raw-video extraction becomes necessary. Keep detector quality separate from forecasting quality. A pretrained pose-lifting model such as MotionBERT can be an optional feature tool, but it is not a ready-made future tennis predictor.
+
+PHYSICS AND AN EXPLICIT PINN EXPERIMENT
+
+Start with a synthetic 3D ball generator and known ground truth. Use meters and seconds, z upward. For free flight:
+
+    dr/dt = v
+    dv/dt = g - (rho*A*Cd/(2*m))*||u||*u + a_Magnus(u, omega)
+    u = v - wind
+
+First set wind and spin to zero and implement gravity plus quadratic drag. Make parameters and units explicit. Later add a documented spin/lift approximation and an ablation. Do not simultaneously infer camera, depth, launch velocity, drag, wind, and spin from a short noisy monocular arc without constraints and an identifiability analysis.
+
+Implement THREE clearly named comparisons:
+1. A learned forecast with no physics penalty.
+2. A hybrid model that estimates an initial state from the observed prefix and rolls it forward with a differentiable numerical integrator.
+3. An actual conditional PINN: encode the observed prefix into context c, then use a smooth continuous-time head f(c,t) -> (r_hat, v_hat). Penalize both dr_hat/dt - v_hat and dv_hat/dt - a_physics(v_hat), alongside observed-data and initial-condition losses.
+
+Hold c fixed when differentiating with respect to query time. Scale time, position, velocity, and residuals consistently; document the chain rule under normalization. Use smooth activations such as tanh in the continuous-time head. A generic smoothing penalty is not an ODE-residual PINN. A numerical physics decoder is useful but should not be mislabeled as a classical PINN.
+
+Run the full PINN loss backward and optimizer step on the actual device before scaling up. First-order time residuals still need parameter gradients through those derivatives. Keep CPU support for this branch. MPS does not support float64; CPU fallback for unsupported operations does not fix unsupported dtypes. Use CPU double precision for reference solvers/gradient checks if needed.
+
+Do free flight first. Court bounce and racket contact are separate events with velocity changes. A later bounce version needs piecewise flight segments, impact-time handling, and a reset map for restitution and tangential effects. State whether the simulated object is a point at z=0 or a sphere whose center reaches z=radius. Simple tangential damping is an approximation to friction; real friction also changes spin. Do not assume clipping a below-ground state makes a correct differentiable collision. Use known synthetic impact times or a documented event/gradient strategy first.
+
+Do not apply a smooth flight residual through impacts. Do not impose energy conservation with drag and inelastic collisions. Exclude net collisions in the first version and label that scope. Learn future racket-induced outgoing velocity/spin as uncertain outcomes instead of treating a racket hit as continued free flight.
+
+STATIC VISUAL LEARNING REQUIREMENTS
+
+I explicitly want static scientific visuals: PNG and PDF. Do not deliver HTML, an interactive dashboard, or a browser app. Make a readable illustrated guide that teaches each milestone. Save chart-ready numeric data and reproducible plotting scripts with each run.
+
+For every figure provide:
+- A question it answers.
+- Clearly labeled axes, units, legend or colorbar, and split/horizon/sample information.
+- Two or three high-school-level sentences explaining how to read it and what it does or does not prove.
+- A visible label for real observations, synthetic experiments, conceptual illustrations, or uncalibrated scenarios as appropriate.
+
+Use coolwarm-style blue-to-red color where useful. For signed errors and gradient components, center the scale at zero and explain blue/negative versus red/positive. For a loss surface using coolwarm as a low-to-high scale, explicitly say blue=smaller loss and warm=larger loss; it does not imply negative loss. For unsigned magnitudes, a clearly labeled sequential palette is also appropriate. Do not rely on color alone.
+
+Required visuals, added as their underlying data becomes available:
+1. A past/future timeline and ball-track overlay with a visible forecast cutoff, later-revealed truth, predictions, and marked contacts/bounces.
+2. A court view and a separate 3D ball-trajectory view for synthetic or calibrated data. Label inferred 3D as inferred. Show actual pose/skeleton animations as static early/middle/late panels when available.
+3. Training and validation curves from actual logs. Explain loss as a mistake score. Show data, physics, and total losses separately because their units/scales differ. Do not invent curves or use test data for checkpoint selection.
+4. A static 3D loss surface plus its top-down contour map and optimization path. Start with an interpretable two-parameter toy fit. Later optionally make a documented two-direction neural-weight slice through a trained checkpoint. Explain that the slice is not the complete high-dimensional loss landscape.
+5. Gradient norm versus training step, and a per-layer gradient heatmap when a neural model exists. Explain a gradient as the direction/rate of change of the mistake score; gradients are not physical ball motion and are not attention.
+6. A signed trajectory-error heatmap across forecast horizon and sample or joint, with a zero-centered coolwarm scale; keep unsigned position error separately labeled.
+7. A physics-residual plot showing where the model disagrees with its stated equation. Exclude impacts from free-flight residuals. Small residual alone does not prove accurate prediction.
+8. A baseline comparison by forecast horizon, and ablations for no physics, hybrid integrator, PINN, and available pose/racket inputs. Include uncertainty across independent trajectories or repeated seeds when justified.
+9. A confusion matrix only after valid action labels exist. Explain rows versus columns and show class counts.
+10. An attention heatmap only after a real transformer exists, labeled as attention weights, not proof of feature importance or a causal explanation. Use input-removal experiments to test usefulness.
+11. Multiple future scenarios after uncertain racket contact. Label probabilities only if produced by a probabilistic model, and distinguish scenario spread from a calibrated confidence interval.
+
+Never replace unavailable measurements with attractive fabricated plots. A clearly marked toy example can explain a concept; it cannot establish the real project's performance. Render every final PDF and inspect each page for cropped labels, overlap, and unreadable text.
+
+EVALUATION AND MEANINGFUL CHECKS
+
+Report both model inputs and label provenance. On real 2D video, use masked pixel/normalized-image ADE and FDE at fixed time horizons. Explain ADE as average future distance error, and FDE as error at the last predicted moment. Evaluate against reliable human annotations where available; report results on dense pseudo-labels separately.
+
+Sparse annotations may leave a requested future horizon unlabeled. Score only supported samples, report label counts and coverage for every horizon, and state any time tolerance. Do not silently interpolate held-out truth to manufacture exact-horizon FDE.
+
+Use meters and 3D errors only for trusted metric truth. For mocap, report root motion separately from root-relative joint error, and state units/alignment. For real reconstruction with no independent 3D truth, report reprojection and consistency without claiming 3D accuracy.
+
+Separate free-flight, bounce-crossing, and racket-contact-crossing forecasts. Give the fitted physical baseline the same noisy prefix and parameter knowledge as learned models. Exact synthetic launch-state rollouts are oracle checks, not fair learned-model competitors.
+
+Evaluate a held-out trajectory/source split, detection dropout, noise, and at least one changed camera or initial-condition regime. Fit normalization on training data only. For probabilistic forecasts, report calibration or likelihood plus fixed-K best-of-K error; do not report best-of-K alone.
+
+Useful implementation checks include analytic gravity-only motion, drag's dissipative sign, time/unit consistency, no below-ground flight before modeled impact, correct bounce reset behavior, finite and correct gradients, MPS/CPU smoke training, and a test that changing future target frames cannot alter a causal input window. Do not write tests that merely mirror code.
+
+PHASES AND OUTPUTS
+
+Phase 0: Inspect the machine and data schema. Create a concise plan, data manifest, exact environment record, and minimal CPU/MPS smoke run. Implement and run the bounded acquisition workflow above: obtain a few real professional or college clips with their available annotations/timestamps, verify decoding, and produce a static contact sheet. Check source sizes before downloads. If one source is blocked, use the next available source and keep the synthetic lab moving.
+
+Phase 1: Build a working synthetic trajectory generator, prefix-only baselines, and a tiny trainable forecast. Produce the first trajectory, loss, gradient, and loss-surface figures with explanations. Make the experiment reproducible with a seed and one command. If a two-parameter teaching fit is used, label it physics-informed regression, not a transformer or PINN.
+
+Phase 2: Add the RacketVision adapter, honest splits/masks, GRU/LSTM and small transformer. Run a small end-to-end experiment on actual authorized data. Report a held-out comparison and a static annotated forecast figure.
+
+Phase 3: Add the genuine conditional PINN and differentiable physics comparison on synthetic 3D. Connect to real video via calibrated projection only after the geometry is justified. Report when physics helps and when it hurts.
+
+Phase 4: Add player motion/pose, optional next-stroke anticipation, multi-future outputs, and bounce/spin extensions as the labels and earlier results support them.
+
+Use a clean package with data adapters, models, physics, training, evaluation, and plotting modules; CLI commands; configuration files; and concise documentation. Cache extracted states so training does not repeatedly decode videos. Save checkpoints, configuration, seed, split IDs, metrics, and logs together.
+
+Benchmark the actual Mac before estimating run time: warm up, time roughly 100 representative training steps, synchronize MPS for timing, measure data loading separately, and report examples/sec and available memory metrics. Unified memory is shared with the operating system. Do not disable memory safeguards or promise a training duration from hardware specs alone.
+
+At each milestone provide what works, actual results, a small set of static figures, an explanation in everyday language, known limitations, and the next concrete command. Be willing to report that a simpler baseline wins.
+
+ADDITIONAL PRIMARY REFERENCES
+
+Pose2Trajectory: https://arxiv.org/abs/2411.04501
+Official implementation: https://github.com/alshami52/Pose2Trajectory
+MotionBERT: https://github.com/Walter0807/MotionBERT
+Where Is The Ball: https://arxiv.org/html/2506.05763v1
+Vid2Player3D availability warning: https://github.com/nv-tlabs/vid2player3d
+Tennis flight equations and proprietary-data limitation: https://link.springer.com/article/10.1007/s12283-026-00547-6
+Original PINN formulation: https://arxiv.org/abs/1711.10561
+PyTorch MPS: https://docs.pytorch.org/docs/stable/notes/mps.html
+Apple PyTorch setup: https://developer.apple.com/metal/pytorch/
+
+The external repositories are references, not promises of Mac compatibility. In particular, Vid2Player3D's repository reports unavailable trained models and uses Isaac Gym; do not make it an MVP dependency. Offline 3D reconstruction methods that use future observations cannot be treated as causal forecasters unchanged.
