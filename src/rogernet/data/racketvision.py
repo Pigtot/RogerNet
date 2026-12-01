@@ -388,12 +388,17 @@ def _clip_windows(
     return outputs
 
 
-def load_racketvision(spec: RacketVisionSpec = RacketVisionSpec()) -> RacketVisionData:
+def load_racketvision(spec: RacketVisionSpec = RacketVisionSpec(), *,
+                      splits: tuple[str, ...] = SPLITS) -> RacketVisionData:
     """Load the pinned local release with official match-ID splits and measured frame time."""
     source = sources()[SOURCE]
     release = RacketVisionRelease.open()
     image_shape = release.image_shape
-    groups = release.groups
+    # A validation study can load only train/val labels. Group IDs are still
+    # checked for overlap against all official split lists when the release opens.
+    if not splits or len(set(splits)) != len(splits) or set(splits) - set(SPLITS):
+        raise ValueError("Choose unique split names from train, val and test")
+    groups = {name: release.groups[name] for name in splits}
     racket_by_clip = {}
     racket_audit = {}
     if spec.include_racket:

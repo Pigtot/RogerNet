@@ -1,0 +1,42 @@
+{
+  "model": "ordered_motion",
+  "model_kwargs": {
+    "d_model": 32,
+    "heads": 4,
+    "layers": 1,
+    "ff": 64,
+    "dropout": 0.0,
+    "readout": "ordered",
+    "prefix_steps": 8,
+    "local_motion": true
+  },
+  "criterion": "smallest equally weighted mean of validation pixel error over horizons and seeds",
+  "eligible_models": [
+    "v1",
+    "motion",
+    "ordered",
+    "ordered_motion"
+  ],
+  "scores_px": {
+    "v1": 109.85099737575165,
+    "motion": 103.92051842146579,
+    "ordered": 106.22558668245637,
+    "ordered_motion": 100.83642221988735,
+    "cls_mlp_control": 108.10691388847799,
+    "TSMixer": 106.94919833074111
+  },
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "horizons_s": [
+    0.2,
+    0.5
+  ],
+  "source_revision": "85157ca21faa2abca96d837dd2b963738029bcc8",
+  "split_counts": {
+    "train": 350,
+    "val": 38
+  }
+}

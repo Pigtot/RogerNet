@@ -29,12 +29,22 @@ from rogernet.models.features import N_CONTEXT_FEATURES, N_POSITION_DIMS
 class TransformerForecaster(nn.Module):
     def __init__(self, horizon_steps: int, d_model: int = 64, heads: int = 4, layers: int = 2,
                  ff: int = 128, dropout: float = 0.0, *, position_dims: int = N_POSITION_DIMS,
-                 input_features: int | None = None, racket_cross_attention: bool = False):
+                 input_features: int | None = None, racket_cross_attention: bool = False,
+                 readout: str = "cls", prefix_steps: int | None = None, local_motion: bool = False):
         super().__init__()
         self.H = horizon_steps
         self.position_dims = position_dims
         self.ball_features = position_dims + N_CONTEXT_FEATURES
         input_size = self.ball_features if input_features is None else input_features
+        if readout not in ("cls", "cls_mlp", "ordered"):
+            raise ValueError("readout must be cls, cls_mlp or ordered")
+        if readout == "ordered" and (prefix_steps is None or prefix_steps < 1):
+            raise ValueError("ordered readout requires a positive prefix_steps")
+        if local_motion and (input_size != self.ball_features or racket_cross_attention):
+            raise ValueError("local_motion needs position, visibility and time features only")
+        self.readout = readout
+        self.prefix_steps = prefix_steps
+        self.local_motion = local_motion
         self.racket_cross_attention = racket_cross_attention
         self.embed = nn.Linear(self.ball_features if racket_cross_attention else input_size, d_model)
         if racket_cross_attention:
@@ -50,6 +60,31 @@ class TransformerForecaster(nn.Module):
         self.norm = nn.LayerNorm(d_model)
         self.head = nn.Linear(d_model, horizon_steps * position_dims)
         nn.init.normal_(self.cls, std=0.02)
+        # Create all optional weights after the v1 layers, preserving the default checkpoint.
+        if local_motion:
+            self.motion_embed = nn.Linear(position_dims + 2, d_model, bias=False)
+        if readout == "ordered":
+            self.frame_projection = nn.Linear(d_model, 4)
+            self.readout_hidden = nn.Linear(prefix_steps * 4, d_model)
+        elif readout == "cls_mlp":
+            self.readout_hidden = nn.Linear(d_model, d_model)
+
+
+
+    def _motion(self, x, mask):
+        """Each token uses only its previous visible mark within this observed prefix."""
+        visible = x[..., self.position_dims] > 0 if mask is None else mask
+        slots = torch.arange(x.shape[1], device=x.device)[None, :]
+        most_recent = torch.where(visible, slots, -1).cummax(dim=1).values
+        previous = torch.cat((torch.full_like(most_recent[:, :1], -1), most_recent[:, :-1]), dim=1)
+        past = x.gather(1, previous.clamp_min(0)[..., None].expand_as(x))
+        gap = x[..., -1:] - past[..., -1:]
+        valid = visible[..., None] & (previous[..., None] >= 0) & (gap > 0)
+        # Convert rate to a typical one-fifth-prefix displacement and cap extreme values.
+        rate = (0.2 * (x[..., :self.position_dims] - past[..., :self.position_dims])
+                / gap.clamp_min(1e-5)).clamp(-8.0, 8.0)
+        channels = torch.cat((rate, gap, valid.to(x.dtype)), dim=-1)
+        return torch.where(valid, channels, 0.0)
 
     def _tokens(self, x: torch.Tensor, mask: torch.Tensor | None) -> torch.Tensor:
         if self.racket_cross_attention:
@@ -71,17 +106,30 @@ class TransformerForecaster(nn.Module):
             h = h + torch.where(has_racket[..., None], update, 0.0)
         else:
             h = self.embed(x)
+            if self.local_motion:
+                h = h + self.motion_embed(self._motion(x, mask))
         return torch.cat([self.cls.expand(len(h), -1, -1), h], dim=1)  # (B, 1+P, d)
 
     def encode(self, x: torch.Tensor, mask: torch.Tensor | None = None) -> torch.Tensor:
-        """Summary vector of the observed prefix: the final [CLS] token, (B, d). Reused by the PINN."""
+        """A vector of width d for the observed prefix. The PINN uses the default CLS readout."""
         h = self._tokens(x, mask)
         pad = None
         if mask is not None:  # True = ignore; the [CLS] slot is always kept
             keep = torch.cat([torch.ones_like(mask[:, :1]), mask], dim=1)
             pad = ~keep
         h = self.encoder(h, src_key_padding_mask=pad)
-        return self.norm(h[:, 0])
+        if self.readout == "ordered":
+            if x.shape[1] != self.prefix_steps:
+                raise ValueError("Input length differs from ordered readout prefix_steps")
+            frames = self.frame_projection(self.norm(h[:, 1:]))
+            if mask is not None:
+                frames = torch.where(mask[..., None], frames, 0.0)
+            summary = frames.flatten(start_dim=1)
+        else:
+            summary = self.norm(h[:, 0])
+        if self.readout != "cls":
+            summary = torch.relu(self.readout_hidden(summary))
+        return summary
 
     def forward(self, x: torch.Tensor, mask: torch.Tensor | None = None) -> torch.Tensor:
         return self.head(self.encode(x, mask)).view(-1, self.H, self.position_dims)

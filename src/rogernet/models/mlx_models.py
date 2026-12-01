@@ -54,7 +54,8 @@ class EncoderBlock(nn.Module):
 class MLXTransformerForecaster(nn.Module):
     def __init__(self, horizon_steps: int, d_model: int = 64, heads: int = 4, layers: int = 2,
                  ff: int = 128, dropout: float = 0.0, *, position_dims: int = N_POSITION_DIMS,
-                 input_features: int | None = None, racket_cross_attention: bool = False):
+                 input_features: int | None = None, racket_cross_attention: bool = False,
+                 readout: str = "cls", prefix_steps: int | None = None, local_motion: bool = False):
         super().__init__()
         if dropout:
             raise ValueError("dropout is not implemented in the MLX backend (Phase 1 uses 0.0)")
@@ -62,6 +63,15 @@ class MLXTransformerForecaster(nn.Module):
         self.position_dims = position_dims
         self.ball_features = position_dims + N_CONTEXT_FEATURES
         input_size = self.ball_features if input_features is None else input_features
+        if readout not in ("cls", "cls_mlp", "ordered"):
+            raise ValueError("readout must be cls, cls_mlp or ordered")
+        if readout == "ordered" and (prefix_steps is None or prefix_steps < 1):
+            raise ValueError("ordered readout requires a positive prefix_steps")
+        if local_motion and (input_size != self.ball_features or racket_cross_attention):
+            raise ValueError("local_motion needs position, visibility and time features only")
+        self.readout = readout
+        self.prefix_steps = prefix_steps
+        self.local_motion = local_motion
         self.racket_cross_attention = racket_cross_attention
         self.embed = nn.Linear(self.ball_features if racket_cross_attention else input_size, d_model)
         if racket_cross_attention:
@@ -74,12 +84,36 @@ class MLXTransformerForecaster(nn.Module):
         self.blocks = [EncoderBlock(d_model, heads, ff) for _ in range(layers)]
         self.norm = nn.LayerNorm(d_model)
         self.head = nn.Linear(d_model, horizon_steps * position_dims)
+        # Create all optional weights after the v1 layers, preserving the default checkpoint.
+        if local_motion:
+            self.motion_embed = nn.Linear(position_dims + 2, d_model, bias=False)
+        if readout == "ordered":
+            self.frame_projection = nn.Linear(d_model, 4)
+            self.readout_hidden = nn.Linear(prefix_steps * 4, d_model)
+        elif readout == "cls_mlp":
+            self.readout_hidden = nn.Linear(d_model, d_model)
+
 
     def _mask(self, mask):
         if mask is None:
             return None
         keep = mx.concatenate([mx.ones((mask.shape[0], 1), dtype=mx.bool_), mask], axis=1)  # [CLS] always kept
         return mx.where(keep, 0.0, NEG)[:, None, None, :]                                  # (B, 1, 1, 1+P)
+
+
+    def _motion(self, x, mask):
+        """Use the same previous-visible differences and rate scale as the PyTorch model."""
+        visible = x[..., self.position_dims] > 0 if mask is None else mask
+        slots = mx.arange(x.shape[1])[None, :]
+        most_recent = mx.cummax(mx.where(visible, slots, -1), axis=1)
+        previous = mx.concatenate((mx.full_like(most_recent[:, :1], -1), most_recent[:, :-1]), axis=1)
+        past = mx.take_along_axis(x, mx.maximum(previous, 0)[..., None], axis=1)
+        gap = x[..., -1:] - past[..., -1:]
+        valid = visible[..., None] & (previous[..., None] >= 0) & (gap > 0)
+        rate = mx.clip(0.2 * (x[..., :self.position_dims] - past[..., :self.position_dims])
+                       / mx.maximum(gap, 1e-5), -8.0, 8.0)
+        channels = mx.concatenate((rate, gap, valid.astype(x.dtype)), axis=-1)
+        return mx.where(valid, channels, 0.0)
 
     def _tokens(self, x, mask):
         if self.racket_cross_attention:
@@ -101,13 +135,26 @@ class MLXTransformerForecaster(nn.Module):
             h = h + mx.where(has_racket[..., None], update, 0.0)
         else:
             h = self.embed(x)
+            if self.local_motion:
+                h = h + self.motion_embed(self._motion(x, mask))
         return mx.concatenate([mx.broadcast_to(self.cls, (h.shape[0], 1, self.d)), h], axis=1)
 
     def __call__(self, x, mask=None):
         h, m = self._tokens(x, mask), self._mask(mask)
         for blk in self.blocks:
             h = blk(h, m)
-        return self.head(self.norm(h[:, 0])).reshape(-1, self.H, self.position_dims)
+        if self.readout == "ordered":
+            if x.shape[1] != self.prefix_steps:
+                raise ValueError("Input length differs from ordered readout prefix_steps")
+            frames = self.frame_projection(self.norm(h[:, 1:]))
+            if mask is not None:
+                frames = mx.where(mask[..., None], frames, 0.0)
+            summary = frames.reshape(frames.shape[0], -1)
+        else:
+            summary = self.norm(h[:, 0])
+        if self.readout != "cls":
+            summary = nn.relu(self.readout_hidden(summary))
+        return self.head(summary).reshape(-1, self.H, self.position_dims)
 
     def attention_weights(self, x, mask=None) -> list[np.ndarray]:
         """Encoder self-attention weights (B, heads, 1+P, 1+P), for figures only."""
@@ -163,6 +210,12 @@ def load_from_torch(mlx_model: nn.Module, torch_model) -> None:
 
         mlx_model.embed.weight, mlx_model.embed.bias = a("embed.weight"), a("embed.bias")
         mlx_model.cls = a("cls")
+        if mlx_model.local_motion:
+            mlx_model.motion_embed.weight = a("motion_embed.weight")
+        for name in ("frame_projection", "readout_hidden"):
+            if hasattr(mlx_model, name):
+                layer = getattr(mlx_model, name)
+                layer.weight, layer.bias = a(name + ".weight"), a(name + ".bias")
         if mlx_model.racket_cross_attention:
             mlx_model.racket_embed.weight = a("racket_embed.weight")
             mlx_model.racket_embed.bias = a("racket_embed.bias")

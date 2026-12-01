@@ -54,6 +54,17 @@ def test_published_intervals_from_group_totals():
     totals = pd.read_csv(root / "group_totals.csv")
     scores = pd.read_csv(root / "scores.csv").set_index(["horizon_s", "method"])
     paired = pd.read_csv(root / "paired.csv").set_index(["horizon_s", "comparator"])
+    # A partial rerun can have plausible means even if a model, seed or horizon is missing.
+    methods = set(config["models"]) | {"Last position", "Constant velocity"}
+    horizons = config["window"]["horizons_s"]
+    assert set(scores.index) == {(h, m) for h in horizons for m in methods}
+    assert set(paired.index) == {(h, m) for h in horizons for m in methods - {"RogerNet"}}
+    assert scores.index.is_unique and paired.index.is_unique
+    assert not totals.duplicated(["horizon_s", "group", "method", "seed"]).any()
+    expected_fits = {(m, str(s)) for m in config["models"] for s in config["seeds"]}
+    expected_fits.update({("Last position", "fixed"), ("Constant velocity", "fixed")})
+    for _, group in totals.groupby(["horizon_s", "group"]):
+        assert set(zip(group.method, group.seed, strict=True)) == expected_fits
     for horizon, subset in totals.groupby("horizon_s"):
         # Each seed and model scored the same number of labels in each clip group.
         assert subset.groupby("group").n_targets.nunique().eq(1).all()

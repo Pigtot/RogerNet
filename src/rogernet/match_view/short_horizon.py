@@ -1,4 +1,4 @@
-# Load the trained RacketVision ball transformer and query its 0.2-second forecast.
+# Load an M2 or benchmark transformer and forecast the ball from past marks.
 
 from __future__ import annotations
 
@@ -34,8 +34,11 @@ class ShortHorizon:
         image_size: tuple[int, int],
         *,
         scene_start_s: float = 0.0,
+        horizon_s: float = HORIZON_S,
     ) -> np.ndarray | None:
         """Forecast normalized image xy using annotated (time_s, x, y) rows through cutoff."""
+        if horizon_s not in self.spec.horizons_s:
+            raise ValueError(f"Choose a horizon from {self.spec.horizons_s} seconds")
         if tuple(image_size) != self.image_size or cutoff_s - scene_start_s < self.spec.prefix_s:
             return None
         samples = np.asarray(ball_samples, dtype=float)
@@ -60,26 +63,45 @@ class ShortHorizon:
             self.norm,
         )
         forecast = self._backend_predict(inputs)
-        return forecast[0, self.spec.horizons_s.index(HORIZON_S)] / self.image_size
+        return forecast[0, self.spec.horizons_s.index(horizon_s)] / self.image_size
 
 
-def load_short_horizon(run_dir: Path | None = None) -> ShortHorizon | None:
-    """Load the saved ball-only transformer. A missing default run permits the velocity fallback."""
+def load_short_horizon(
+    run_dir: Path | None = None, *, seed: int | None = None
+) -> ShortHorizon | None:
+    """Load the ball transformer. A multi-seed benchmark defaults to its first configured seed."""
     if run_dir is None:
         run_dir = project_root() / "runs" / "m2_racketvision" / "latest"
         if not run_dir.is_dir():
             return None
     run_dir = Path(run_dir).resolve()
     config = yaml.safe_load((run_dir / "config.yaml").read_text())
-    provenance = json.loads((run_dir / "data" / "provenance.json").read_text())
+    if config.get("experiment") == "forecast_benchmark":
+        seed = config["seeds"][0] if seed is None else seed
+        if seed not in config["seeds"]:
+            raise ValueError(f"Choose a benchmark seed from {config['seeds']}")
+        protocol = json.loads((run_dir / "protocol.json").read_text())
+        if protocol["source_revision"] != config["source_revision"]:
+            raise ValueError("The benchmark data revision differs from its saved configuration")
+        height, width = protocol["image_height_width"]
+        checkpoint_stem = run_dir / f"seed{seed}" / "checkpoints/RogerNet"
+        settings = config["models"]["RogerNet"]
+    else:
+        if seed is not None and seed != config.get("seed"):
+            raise ValueError("This run contains only its original training seed")
+        provenance = json.loads((run_dir / "data" / "provenance.json").read_text())
+        if provenance["source"] != "racketvision-tennis":
+            raise ValueError(f"Expected a RacketVision run in {run_dir}")
+        height, width = provenance["image_shape_hw"]
+        checkpoint_stem = run_dir / "checkpoints/transformer"
+        settings = config["models"]["transformer"]
     spec = RacketVisionSpec(**config["window"])
-    if provenance["source"] != "racketvision-tennis" or HORIZON_S not in spec.horizons_s:
+    if HORIZON_S not in spec.horizons_s:
         raise ValueError(f"Expected a RacketVision run with a +0.2 s output in {run_dir}")
-    height, width = provenance["image_shape_hw"]
     saved_norm = Normalizer(**json.loads((run_dir / "normalizer.json").read_text()))
     # A racket-ablation run also saves the ball-only transformer with these same ball scales.
     norm = replace(saved_norm, racket_scale=None)
-    kwargs = dict(position_dims=2, **config["models"]["transformer"])
+    kwargs = dict(position_dims=2, **settings)
     backend = config["train"]["backend"]
     if backend == "torch":
         import torch
@@ -87,7 +109,7 @@ def load_short_horizon(run_dir: Path | None = None) -> ShortHorizon | None:
         from rogernet.models.transformer import TransformerForecaster
         from rogernet.training.train import predict_positions
 
-        checkpoint = run_dir / "checkpoints" / "transformer.pt"
+        checkpoint = checkpoint_stem.with_suffix(".pt")
         model = TransformerForecaster(len(spec.horizons_s), **kwargs)
         model.load_state_dict(torch.load(checkpoint, map_location="cpu", weights_only=True))
         predict = partial(predict_positions, model, norm=norm, device=torch.device("cpu"))
@@ -102,7 +124,7 @@ def load_short_horizon(run_dir: Path | None = None) -> ShortHorizon | None:
             )
             return None
 
-        checkpoint = run_dir / "checkpoints" / "transformer.safetensors"
+        checkpoint = checkpoint_stem.with_suffix(".safetensors")
         model = MLXTransformerForecaster(len(spec.horizons_s), **kwargs)
         model.load_weights(str(checkpoint))
         model.eval()

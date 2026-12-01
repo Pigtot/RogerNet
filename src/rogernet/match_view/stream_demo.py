@@ -152,7 +152,7 @@ def main() -> None:
         "--model",
         type=Path,
         default=Path("outputs/pretrained/model-v1"),
-        help="Extracted model-v1 archive or a compatible ball-only run",
+        help="Extracted model-v1 archive, M2 run, or full benchmark run (first seed)",
     )
     parser.add_argument(
         "--record", type=Path, metavar="CLIP.mp4", help="Record the same live updates to an MP4"

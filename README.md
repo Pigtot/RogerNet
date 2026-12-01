@@ -2,40 +2,45 @@
 
 Pause a tennis clip. Given the ball marks from the last second, where will the ball appear **0.2 or 0.5 seconds later**? RogerNet learns from positions that people marked in match footage. It predicts two points in the camera image. The project also includes a tennis simulator for experiments where the ball’s full path is known.
 
-[Watch the demos](docs/demos/) · [Try the released model](docs/pretrained-model.md) · [Reproduce the benchmark](docs/benchmarks/)
+[Watch the demos](docs/demos/) · [Try v1 or a trained v2](docs/pretrained-model.md) · [Reproduce the benchmark](docs/benchmarks/)
+
+## Which model came closest on match footage?
+
+We trained five networks three times each. Every network saw the same past ball positions, visibility flags and times. The table gives the average distance from each forecast to a human ball mark on 43 held-out clip groups. **Fewer pixels means a closer guess.**
+
+| Method | 0.2 s ahead (px) | 0.5 s ahead (px) |
+| :--- | ---: | ---: |
+| RogerNet v2 | 78.9 | 131.4 |
+| RogerNet v1 | 85.2 | 143.7 |
+| TSMixer adaptation | 82.7 | 136.1 |
+| iTransformer adaptation | 83.8 | 140.4 |
+| GRU | 89.3 | 141.9 |
+| Constant velocity | 129.2 | 312.1 |
+| Last position | 135.6 | 244.3 |
+
+RogerNet v2 cut the original model’s error by **6.3 pixels at 0.2 seconds** and **12.3 pixels at 0.5 seconds**. Against TSMixer the reductions were 3.8 and 4.7 pixels. Of 2,941 eligible moments, 1,662 had a human mark close enough to score at 0.2 seconds and 2,010 at 0.5 seconds. [Scores, uncertainty intervals and reproduction](docs/benchmarks/)
+
+<img src="docs/benchmarks/network-comparison.png" width="460" alt="Error difference between RogerNet v2 and each other network at two forecast times. Negative values favor v2.">
+
+**Fig. 1. Comparing the same forecasts.** Each horizontal bar shows how the difference varies when whole clip groups are resampled. [Print figure](docs/benchmarks/network-comparison.pdf) · [Paired differences](docs/benchmarks/paired.csv)
+
+## Why did the forecast improve?
+
+TSMixer could give a mark a different weight depending on its place in the sequence. Shuffling visible marks while keeping their timestamps increased TSMixer’s validation error even when it trained on shuffled marks. RogerNet v1 used timestamps to combine all marks into a single summary. V2 keeps the marks in order after attention and measures motion between successive visible marks. Both changes helped when tested separately. [Shuffle experiment](docs/benchmarks/diagnosis/) · [Model changes and validation results](docs/benchmarks/readout/)
+
+<img src="docs/benchmarks/benchmark-training-loss.png" width="460" alt="Actual training and validation loss for RogerNet v2, v1 and TSMixer through each pass over the data, using seed 1.">
+
+**Fig. 2. Training the three models.** Loss measures how far the predicted coordinates are from the marked ones after scaling. Lower is better. The validation curve uses separate clips to select the weights for each model. [Print figure](docs/benchmarks/benchmark-training-loss.pdf) · [Recorded loss values](docs/benchmarks/epochs.csv)
+
+<img src="docs/benchmarks/heldout-ball-forecast.png" width="460" alt="Past ball positions and the scored forecasts for two future times in held-out clip match100_000.">
+
+**Fig. 3. One held-out prediction.** At 1.12 seconds in clip `match100_000`, both models had seen five ball marks. On this example, v1 came closer at both times. Its errors were 37.6 and 55.4 pixels, compared with 47.9 and 73.2 for v2. We kept the example from the first release, selected by clip name and time. [Print figure](docs/benchmarks/heldout-ball-forecast.pdf) · [Coordinates and label times](docs/benchmarks/forecast-example.json) · [Original v1 figures](docs/figures/)
 
 ## Watch a forecast arrive
 
 [![A recording of the released model predicting the next ball mark as a simulated track arrives.](docs/demos/ball-forecast.gif)](docs/demos/ball-forecast.mp4)
 
-The recording feeds the trained model one invented ball mark at a time. Watch its forecast first, then see where the next mark lands. A second clip shows simulated players moving and hitting the ball. [Forecast video](docs/demos/ball-forecast.mp4) · [Simulated rally video](docs/demos/simulated-rally.mp4) · [Recording commands and coordinates](docs/demos/)
-
-## Which model came closest on match footage?
-
-We trained four networks three times each. Every network saw the same past ball positions, visibility flags and times. We scored their guesses on the same 43 held-out RacketVision clip groups. Each number is the average distance from a forecast to a human ball mark in a 1920 × 1080 image. **Fewer pixels means a closer guess.**
-
-| Method | 0.2 s ahead | 0.5 s ahead |
-| :--- | ---: | ---: |
-| **RogerNet transformer** | **85.2 px** | **143.7 px** |
-| GRU | 89.3 px | 141.9 px |
-| iTransformer adaptation | 83.8 px | 140.4 px |
-| TSMixer adaptation | 82.7 px | 136.1 px |
-| Keep the ball moving at its recent speed and direction | 129.2 px | 312.1 px |
-| Keep the ball at its last position | 135.6 px | 244.3 px |
-
-**RogerNet beat the GRU by 4.1 pixels at 0.2 seconds.** Resampling whole clip groups gave a 95% interval of 2.0 to 6.0 pixels for that advantage. **TSMixer had the lowest mean error at both times**, beating RogerNet by 2.5 and 7.6 pixels. These comparisons apply to the tested network sizes and training settings.
-
-Of 2,941 eligible forecast moments, 1,662 had a visible mark within 0.06 seconds of the short target and 2,010 had one near the longer target. The split kept the dataset’s match IDs apart. The original broadcast identities have yet to be independently verified. [Comparison plot, settings and per-seed scores](docs/benchmarks/) · [Source and scoring rules](docs/forecast-experiments.md)
-
-## What did training look like?
-
-<img src="docs/figures/training-loss.png" width="460" alt="The training loss falls across 25 passes. The validation loss reaches its minimum on pass 23, then rises by the final pass.">
-
-**Fig. 1. Training the released transformer.** Loss is a mistake score. Each epoch is one pass through the training examples. After each pass the model also predicted examples set aside for validation. Epoch 23 had the lowest validation loss, so its weights became `model-v1`. The benchmark table averages three runs, including this checkpoint. [Vector PDF](docs/figures/training-loss.pdf) · [Original log values](docs/figures/data/transformer_epochs.csv)
-
-<img src="docs/figures/heldout-ball-forecast.png" width="460" alt="Five observed ball positions and two forecasts. Dotted lines connect each forecast to the later human mark used to score it.">
-
-**Fig. 2. One held-out forecast.** At 1.12 seconds in clip `match100_000`, the model had seen five ball marks. Its forecasts missed the next scoring marks by 37.6 and 55.4 pixels. The example uses the earliest eligible moment in the first clip with marks at both times. [Vector PDF](docs/figures/heldout-ball-forecast.pdf) · [Coordinates, exact times and plotting commands](docs/figures/)
+The recording feeds the released v1 model one invented ball mark at a time. Watch its forecast first, then see where the next mark lands. A second clip shows simulated players moving and hitting the ball. [Forecast video](docs/demos/ball-forecast.mp4) · [Simulated rally video](docs/demos/simulated-rally.mp4) · [Recording commands and coordinates](docs/demos/)
 
 ## Run a first experiment
 

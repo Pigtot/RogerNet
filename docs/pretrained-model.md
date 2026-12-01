@@ -61,4 +61,13 @@ The training curve uses all 25 rows of the original epoch log. The held-out exam
 .venv/bin/python -m rogernet.plotting.release_figures
 ```
 
-To compare fresh fits of this architecture with other networks on the same four inputs and scoring marks, use the three-seed benchmark. [Network comparison and commands](benchmarks/)
+## Try the revised forecaster after training
+
+The benchmark trains both the released architecture (RogerNet v1) and the revised architecture (RogerNet v2). To try v2 on the sample above, use the directory printed by the benchmark command as `run_dir`. Each seed gives a separately trained set of weights. The loader reads the settings and scaling factors from that run. [Training command and measured errors](benchmarks/)
+
+```python
+model = load_short_horizon(run_dir, seed=1)
+for lead in (0.2, 0.5):
+    xy = model.predict(1.0, samples, size, horizon_s=lead)
+    print(lead, (xy * size).round().astype(int).tolist())
+```

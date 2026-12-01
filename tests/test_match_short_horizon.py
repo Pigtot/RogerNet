@@ -14,7 +14,10 @@ from rogernet.training.train import predict_positions
 
 
 @pytest.mark.parametrize("backend", ["torch", "mlx"])
-def test_viewer_predicts_with_saved_training_weights_and_visible_prefix(tmp_path, backend):
+@pytest.mark.parametrize("benchmark", [False, True], ids=["m2", "benchmark"])
+def test_viewer_predicts_with_saved_training_weights_and_visible_prefix(
+    tmp_path, backend, benchmark
+):
     if backend == "mlx":
         pytest.importorskip("mlx.core", exc_type=ImportError)
         from rogernet.models.mlx_models import MLXTransformerForecaster, load_from_torch
@@ -22,29 +25,35 @@ def test_viewer_predicts_with_saved_training_weights_and_visible_prefix(tmp_path
     settings = {"d_model": 8, "heads": 2, "layers": 1, "ff": 16}
     torch.manual_seed(4)
     model = TransformerForecaster(2, position_dims=2, **settings)
-    (tmp_path / "data").mkdir()
-    ckpts = tmp_path / "checkpoints"
-    ckpts.mkdir()
+    config = {"window": {"max_prefix_labels": 4}, "train": {"backend": backend}}
+    if benchmark:
+        config.update(
+            experiment="forecast_benchmark",
+            seeds=[1, 2],
+            source_revision="fixture",
+            models={"RogerNet": settings},
+        )
+        (tmp_path / "protocol.json").write_text(
+            json.dumps({"source_revision": "fixture", "image_height_width": [100, 200]})
+        )
+        stem = tmp_path / "seed2/checkpoints/RogerNet"
+    else:
+        config["models"] = {"transformer": settings}
+        (tmp_path / "data").mkdir()
+        (tmp_path / "data/provenance.json").write_text(
+            json.dumps({"source": "racketvision-tennis", "image_shape_hw": [100, 200]})
+        )
+        stem = tmp_path / "checkpoints/transformer"
+    stem.parent.mkdir(parents=True)
     if backend == "torch":
-        torch.save(model.state_dict(), ckpts / "transformer.pt")
+        torch.save(model.state_dict(), stem.with_suffix(".pt"))
     else:
         twin = MLXTransformerForecaster(2, position_dims=2, **settings)
         load_from_torch(twin, model)
-        twin.save_weights(str(ckpts / "transformer.safetensors"))
+        twin.save_weights(str(stem.with_suffix(".safetensors")))
     norm = Normalizer([15.0, 12.0], [3.0, 6.0], 1.0)
     (tmp_path / "normalizer.json").write_text(json.dumps(norm.as_dict()))
-    (tmp_path / "config.yaml").write_text(
-        yaml.safe_dump(
-            {
-                "window": {"max_prefix_labels": 4},
-                "models": {"transformer": settings},
-                "train": {"backend": backend},
-            }
-        )
-    )
-    (tmp_path / "data" / "provenance.json").write_text(
-        json.dumps({"source": "racketvision-tennis", "image_shape_hw": [100, 200]})
-    )
+    (tmp_path / "config.yaml").write_text(yaml.safe_dump(config))
     # One left-pad slot, one invisible label, and a future row to discard entirely.
     samples = [(0.2, 0.6, 0.4), (0.4, np.nan, np.nan), (0.8, 0.5, 0.3), (1.1, 0.9, 0.9)]
     windows = {
@@ -56,9 +65,12 @@ def test_viewer_predicts_with_saved_training_weights_and_visible_prefix(tmp_path
         "future_mask": np.zeros((1, 2), dtype=bool),
     }
     reference = predict_positions(model, to_tensors(windows, norm), norm, torch.device("cpu"))
-    playback = load_short_horizon(tmp_path)
+    playback = load_short_horizon(tmp_path, seed=2 if benchmark else None)
     np.testing.assert_allclose(
         playback.predict(1.0, samples, (200, 100)), reference[0, 0] / [200, 100]
+    )
+    np.testing.assert_allclose(
+        playback.predict(1.0, samples, (200, 100), horizon_s=0.5), reference[0, 1] / [200, 100]
     )
     assert playback.predict(1.0, samples, (100, 200)) is None
     assert playback.predict(1.0, samples, (200, 100), scene_start_s=0.5) is None
