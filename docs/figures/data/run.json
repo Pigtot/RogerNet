@@ -1,0 +1,106 @@
+{
+  "run": "20261130-234523-591320_seed1",
+  "source": "racketvision-tennis",
+  "revision": "85157ca21faa2abca96d837dd2b963738029bcc8",
+  "seed": 1,
+  "selected_epoch_index": 22,
+  "best_validation_loss": 0.3612980702344109,
+  "counts": {
+    "train": {
+      "matches": 350,
+      "eligible_windows": 24197,
+      "supervised_windows": 22955,
+      "targets_by_horizon": [
+        14123,
+        17454
+      ]
+    },
+    "val": {
+      "matches": 38,
+      "eligible_windows": 2642,
+      "supervised_windows": 2518,
+      "targets_by_horizon": [
+        1520,
+        1795
+      ]
+    },
+    "test": {
+      "matches": 43,
+      "eligible_windows": 2941,
+      "supervised_windows": 2718,
+      "targets_by_horizon": [
+        1662,
+        2010
+      ]
+    }
+  },
+  "sha256": {
+    "logs/transformer_epochs.csv": "f785a60028abf843401498d06741ccea6005308681f45ebbcc356371a55e4e24",
+    "data/test_predictions.npz": "44198e1aee39ceed4a366eac6ecf70f803b44cd35b4eaa50eeb37fca7c928676",
+    "checkpoints/transformer.safetensors": "82300ba83d76107f26fdfdaaadc451d69a218ad7c238a5442d07105f8c0c7e93"
+  },
+  "sample": {
+    "clip_id": "match100_000",
+    "match_id": "match100",
+    "test_row_index": 138,
+    "windows_with_both_labels": 954,
+    "cutoff_s": 1.12,
+    "visible_inputs_s_from_cutoff": [
+      -0.7600000000000001,
+      -0.6000000000000001,
+      -0.40000000000000013,
+      -0.20000000000000007,
+      -0.040000000000000036
+    ],
+    "visible_inputs_xy_px": [
+      [
+        843.0,
+        260.0
+      ],
+      [
+        826.0,
+        215.0
+      ],
+      [
+        870.0,
+        238.0
+      ],
+      [
+        923.0,
+        299.0
+      ],
+      [
+        974.0,
+        379.0
+      ]
+    ],
+    "horizons_s": [
+      0.2,
+      0.5
+    ],
+    "predictions_xy_px": [
+      [
+        1034.8754139011312,
+        562.1704229941315
+      ],
+      [
+        1145.843884700349,
+        686.9533363201044
+      ]
+    ],
+    "scoring_labels_s_from_cutoff": [
+      0.15999999999999992,
+      0.5599999999999998
+    ],
+    "scoring_labels_xy_px": [
+      [
+        1045.0,
+        526.0
+      ],
+      [
+        1183.0,
+        728.0
+      ]
+    ]
+  }
+}

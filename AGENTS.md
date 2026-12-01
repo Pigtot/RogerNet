@@ -9,10 +9,14 @@ Remote: `https://github.com/Pigtot/RogerNet.git` (branch `main`). SSH users can 
 2. `docs/PLAN.md`: milestones M0–M4, code layout, dataset verdicts, interdisciplinary ideas.
 3. Figures are static PNG/PDF only (no HTML/dashboards). Explain things at a high-school level.
    Model documentation uses black-and-white, single-column scientific figures with readable labels.
-   Draw algorithms from the implementation and plot trained examples from saved predictions and their scoring labels.
+   Plot training curves from the logs and trained examples from saved predictions and their scoring labels.
+   Demo recordings replay the running code on simulated inputs.
 
 The [README](README.md) maps the working experiments. For commands, results and limits, see
 [ball forecasting](docs/forecast-experiments.md) and [player motion and replay](docs/motion-and-replay.md).
+
+For the short-horizon network comparison, see the [benchmark and scored windows](docs/benchmarks/).
+The [figures](docs/figures/) include the numbers needed to redraw them. The [demos](docs/demos/) include playback and recording commands.
 
 ## Current project direction
 Tennis motion forecasting: transformers that predict ball paths, player joints and the
@@ -106,7 +110,7 @@ src/rogernet/        # importable package — all reusable code lives here
                      # mlx_models.py (SAME models in MLX + load_from_torch for equivalence tests)
   training/train.py  # masked loss, AdamW, per-step loss + gradient logs, validation-only checkpointing
   training/train_mlx.py  # MLX twin of train.py: same logs/checkpoint rules, compiled step, async GPU work
-  evaluation/        # metrics.py (ADE/FDE, trajectory-cluster bootstrap)
+  evaluation/        # distance errors, group bootstrap intervals and paired network comparisons
   teaching/two_knob.py  # physics-informed REGRESSION (speed, Cd): loss surface + identifiability
   experiments/m1_synthetic.py  # Phase 1 end-to-end runner
   accel.py           # accelerator benchmark: PyTorch CPU/MPS, MLX GPU, Core ML (incl. Neural Engine compute plan)

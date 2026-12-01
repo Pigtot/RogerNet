@@ -2,17 +2,12 @@
 
 from __future__ import annotations
 
-import csv
-import json
-import os
 import tempfile
 import time
 from datetime import datetime
-from functools import partial
 from pathlib import Path
 
 import numpy as np
-import torch
 import yaml
 
 from rogernet import envrecord
@@ -20,37 +15,21 @@ from rogernet.config import load_yaml, outputs_root, project_root
 from rogernet.data.racketvision import RacketVisionSpec, load_racketvision
 from rogernet.evaluation.metrics import step_errors
 from rogernet.evaluation.racketvision import paired_effect, score_forecasts
+from rogernet.experiments.racketvision_protocol import (
+    MODELS,
+    prediction_inputs,
+    training_backend,
+)
+from rogernet.experiments.racketvision_protocol import (
+    windows_with_targets as _with_targets,
+)
 from rogernet.models.baselines import constant_velocity, last_position
 from rogernet.models.features import N_CONTEXT_FEATURES, Normalizer, racket_visibility, to_tensors
-from rogernet.models.rnn import GRUForecaster
-from rogernet.models.transformer import TransformerForecaster
-from rogernet.training.train import TrainConfig, pick_device, predict_positions, train_model
+from rogernet.run_io import write_csv, write_json
+from rogernet.training.train import TrainConfig
 
-MODELS = {"GRU": GRUForecaster, "transformer": TransformerForecaster}
 CROSS_ATTENTION = "transformer cross-attention"
 CROSS_CONTROL = "transformer cross-attention control"
-
-
-def _write_json(path: Path, value) -> None:
-    path.write_text(json.dumps(value, indent=2, allow_nan=False) + "\n")
-
-
-def _write_csv(path: Path, rows: list[dict]) -> None:
-    with path.open("w", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=list(rows[0]))
-        writer.writeheader()
-        writer.writerows(rows)
-
-
-def _with_targets(windows: dict) -> dict:
-    has_target = windows["future_mask"].any(axis=1)
-    return {name: values[has_target] for name, values in windows.items()}
-
-
-def _at_nominal_horizons(windows: dict, horizons: np.ndarray) -> dict:
-    # Label availability and label timestamps must not change a model's forecast.
-    prefix = {key: windows[key] for key in ("prefix_obs", "prefix_mask", "prefix_t")}
-    return {**prefix, "future_t": np.broadcast_to(horizons, (len(prefix["prefix_obs"]), len(horizons)))}
 
 
 def _model_inputs(tensors: dict, ball_features: int, use_racket: bool) -> dict:
@@ -60,24 +39,6 @@ def _model_inputs(tensors: dict, ball_features: int, use_racket: bool) -> dict:
         inputs["x"] = inputs["x"].clone()
         inputs["x"][..., ball_features:] = 0
     return inputs
-
-
-def _backend(cfg: TrainConfig, norm: Normalizer):
-    if cfg.backend == "mlx":
-        os.environ["MLX_ENABLE_TF32"] = "1" if cfg.mlx_tf32 else "0"
-        import mlx.core as mx
-
-        from rogernet.training import train_mlx
-
-        if cfg.device != "auto":
-            devices = {"cpu": mx.cpu, "mps": mx.gpu, "gpu": mx.gpu}
-            mx.set_default_device(devices[cfg.device])
-        return (train_mlx.BUILDERS, train_mlx.train_model, mx.random.seed,
-                partial(train_mlx.predict_positions, norm=norm))
-    if cfg.backend == "torch":
-        return (MODELS, train_model, torch.manual_seed,
-                partial(predict_positions, norm=norm, device=pick_device(cfg.device)))
-    raise ValueError(f"Unknown training backend {cfg.backend!r}")
 
 
 def _preview(path: Path, stable: Path, history: list[dict], sample: dict, status: str) -> None:
@@ -143,10 +104,10 @@ def run(config_path: str, seed: int | None = None, device: str | None = None,
     for subdir in ("data", "figures"):
         (run_dir / subdir).mkdir(parents=True)
     (run_dir / "config.yaml").write_text(yaml.safe_dump(cfg, sort_keys=False))
-    _write_json(run_dir / "environment.json", envrecord.collect())
-    _write_json(run_dir / "splits.json", dataset.splits)
-    _write_json(run_dir / "data" / "provenance.json", dataset.provenance)
-    _write_json(run_dir / "normalizer.json", norm.as_dict())
+    write_json(run_dir / "environment.json", envrecord.collect())
+    write_json(run_dir / "splits.json", dataset.splits)
+    write_json(run_dir / "data" / "provenance.json", dataset.provenance)
+    write_json(run_dir / "normalizer.json", norm.as_dict())
     counts = {
         split: {
             "matches": len(dataset.splits[split]),
@@ -168,7 +129,7 @@ def run(config_path: str, seed: int | None = None, device: str | None = None,
 
     # --- Select the constant-velocity baseline using validation labels only ---
     validation = usable["val"]
-    val_requested = _at_nominal_horizons(validation, horizons)
+    val_requested = prediction_inputs(validation, horizons)
     choices = cfg.get("baselines", {}).get("cv_K", [2, 3, 5])
 
     def validation_error(k: int) -> float:
@@ -209,7 +170,7 @@ def run(config_path: str, seed: int | None = None, device: str | None = None,
         return on_epoch
 
     # --- Train each comparison arm before opening the held-out score table ---
-    builders, trainer, seed_model, predict = _backend(train_cfg, norm)
+    builders, trainer, seed_model, predict = training_backend(train_cfg, norm)
     fit_info, trained = [], {}
     model_specs = [(name, name) for name in MODELS]
     if cross_attention:
@@ -244,11 +205,11 @@ def run(config_path: str, seed: int | None = None, device: str | None = None,
             fit_info.append({**info, "method": label, "inputs": arm, "model_kwargs": model_kwargs})
             print(f"{label}: best validation loss {info['best_val_loss']:.4g} "
                   f"at epoch {info['best_epoch'] + 1} on {info['device']}", flush=True)
-    _write_json(run_dir / "training_summary.json", fit_info)
+    write_json(run_dir / "training_summary.json", fit_info)
 
     # --- Final held-out evaluation ---
     test = dataset.windows["test"]
-    requested = _at_nominal_horizons(test, horizons)
+    requested = prediction_inputs(test, horizons)
     test_tensors = to_tensors(test, norm)
     test_inputs = {with_racket: _model_inputs(test_tensors, ball_features, with_racket)
                    for with_racket in arms}
@@ -262,7 +223,7 @@ def run(config_path: str, seed: int | None = None, device: str | None = None,
                         nominal_horizons_s=horizons, **predictions)
     n_boot = cfg.get("bootstrap", 1000)
     scores = score_forecasts(predictions, test, horizons, seed, n_boot)
-    _write_csv(run_dir / "data" / "metrics.csv", scores)
+    write_csv(run_dir / "data" / "metrics.csv", scores)
     result = {
         "seed": seed,
         "source": "RacketVision tennis",
@@ -282,15 +243,15 @@ def run(config_path: str, seed: int | None = None, device: str | None = None,
         if cross_attention:
             pairs[CROSS_ATTENTION] = (predictions[CROSS_CONTROL], predictions[CROSS_ATTENTION])
         effects = paired_effect(pairs, test, horizons, available, seed, n_boot)
-        _write_csv(run_dir / "data" / "racket_effect.csv", effects)
+        write_csv(run_dir / "data" / "racket_effect.csv", effects)
         result["racket_effect"] = effects
         if cross_attention:
             # The fusion comparison changes architecture; the racket comparison above holds it fixed.
             pairs = {CROSS_ATTENTION: (predictions["transformer + racket"], predictions[CROSS_ATTENTION])}
             effects = paired_effect(pairs, test, horizons, available, seed, n_boot)
-            _write_csv(run_dir / "data" / "fusion_effect.csv", effects)
+            write_csv(run_dir / "data" / "fusion_effect.csv", effects)
             result["fusion_effect"] = effects
-    _write_json(run_dir / "metrics.json", result)
+    write_json(run_dir / "metrics.json", result)
     plot(run_dir)
     if live:
         chosen = "transformer + racket" if racket_ablation else "transformer"

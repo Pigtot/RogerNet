@@ -1,0 +1,38 @@
+{
+  "source_revision": "85157ca21faa2abca96d837dd2b963738029bcc8",
+  "split": "Official train/val/test clip lists checked for disjoint supplied match IDs. Original broadcast match identities could not be verified independently.",
+  "image_height_width": [
+    1080,
+    1920
+  ],
+  "constant_velocity_points": 2,
+  "counts": {
+    "train": {
+      "groups": 350,
+      "eligible": 24197,
+      "supervised": 22955,
+      "targets": [
+        14123,
+        17454
+      ]
+    },
+    "val": {
+      "groups": 38,
+      "eligible": 2642,
+      "supervised": 2518,
+      "targets": [
+        1520,
+        1795
+      ]
+    },
+    "test": {
+      "groups": 43,
+      "eligible": 2941,
+      "supervised": 2718,
+      "targets": [
+        1662,
+        2010
+      ]
+    }
+  }
+}
