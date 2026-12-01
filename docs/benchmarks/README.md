@@ -1,5 +1,7 @@
 # How close are the forecasts to the next ball mark?
 
+For the two ball-and-racket specialists, see the [paired half-second checkpoint comparison](half-second/).
+
 At a pause in a tennis clip, a model sees the ball marks from the past second. It gets two guesses, one for where the ball will appear 0.2 seconds later and one for 0.5 seconds later. We measure the straight-line distance in pixels from each guess to a later human mark. A smaller distance is better.
 
 **RogerNet v2 averaged 78.9 pixels at 0.2 seconds and 131.4 pixels at 0.5 seconds.** The table compares all five networks and two simple rules on the same 43 held-out groups. RogerNet v2 had the lowest mean error at both times and led TSMixer in each of the three training seeds. The old models reproduced their original predictions on every test window. [Original benchmark](https://github.com/Pigtot/RogerNet/tree/f980dd5831d42cbc665d8155835caf65ad80976c/docs/benchmarks)
