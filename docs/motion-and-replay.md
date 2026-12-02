@@ -6,6 +6,7 @@ For a forehand, RogerNet can show how an illustrated player swings, forecast whe
 | --- | --- | --- |
 | A swing from preparation to follow-through | [Synthetic skeleton](#see-a-forehand-and-a-two-handed-backhand) | Handwritten rules place joints and rackets on a simulated court. |
 | Several ways a rally might continue | [Synthetic rally](#compare-three-possible-returns) | A forecaster gets observations up to a chosen instant. The simulator supplies the later positions for comparison. |
+| How a real player's body will move next | [Player transformer](#forecast-a-real-players-whole-body) | A network learned from measured motion capture of 16 league players. Each test player was hidden from training. |
 | What the camera shows in an actual match | [Real match replay](#read-a-real-match-frame) | A person marked the ball in selected frames. Software estimates player poses and follows the ball between marks. |
 
 Run the examples from the repository root with RogerNet's virtual environment.
@@ -29,6 +30,35 @@ The run saves the positions in `motion.npz` and the joint names, units and movem
 Open `runs/rally_demo/latest_k3/report.pdf`. Find the **cutoff**, the last instant the forecaster can observe. All three paths start from the same evidence. Past that instant, handwritten shot and running rules generate three possible continuations. The demo assigns no probability to any one path.
 
 In the same directory, `forecast.json` holds the guesses and `truth.json` holds what the simulator did after the cutoff. To explore learned forecasts, the `rally train` experiment predicts the players' ground positions and the ball together. The `rally multishot` experiment learns how the ball leaves the racket and uses flight physics between contacts. The results apply to simulated rallies. [Commands and recorded results](rally-continuation.md)
+
+## Forecast a real player's whole body
+
+```bash
+.venv/bin/python -m rogernet motion train configs/motion_mocap_mirror.yaml --seed 0
+```
+
+The player transformer watches one second of a player's body and predicts all 17 joints for the next second. It learned from Tennis-MoCap, a laboratory recording made with reflective markers and infrared cameras at 100 frames per second. The recording covers 16 league players, six strokes and 46 minutes, with no ball and no opponent. Each player was predicted by a model trained without them. Four rounds of training gave every player one turn in the test group, and two other players chose when to stop training.
+
+<img src="figures/player-motion/body-error-by-horizon.png" width="460" alt="Mean joint error rises with time ahead. The three networks overlap below motion matching, zero velocity and constant velocity.">
+
+**Fig. 1. Error on players the model never saw.** Each pose is measured relative to its own pelvis, so the curve scores the swing rather than where the player walks. Lower is better. [Print figure](figures/player-motion/body-error-by-horizon.pdf) · [Numbers](figures/player-motion/error_by_horizon.csv)
+
+| Method | 0.2 s ahead | 0.5 s ahead | 1.0 s ahead |
+| :--- | ---: | ---: | ---: |
+| Joint-token transformer | **54 mm** | **104 mm** | **135 mm** |
+| Frame-token transformer | 59 mm | 107 mm | 137 mm |
+| GRU | 60 mm | 109 mm | 138 mm |
+| Motion matching (5 nearest past examples) | 67 mm | 126 mm | 162 mm |
+| Zero velocity (body freezes) | 83 mm | 156 mm | 196 mm |
+| Constant velocity | 90 mm | 263 mm | 522 mm |
+
+All three networks beat the simple guesses. They score within a few millimetres of each other at 0.5 and 1.0 seconds, with overlapping 95% intervals, so this test cannot rank them there. The joint-token transformer gives each joint its own token, so attention links body parts such as the wrist, shoulder and hips. It had the lowest validation loss and was chosen before the test scores were read. Adding left-right mirrored copies of the training swings lowered the validation loss of every network by 4 to 8 percent. The error grows fastest at the wrists: about 24 cm for the right wrist at 0.5 seconds, against 10 cm averaged over the body. [Scores with intervals](figures/player-motion/player-motion.json)
+
+<img src="figures/player-motion/heldout-forehand.png" width="460" alt="Three front-view skeletons: the forecast stays close at 0.2 seconds and misses the swinging arm at 0.5 seconds.">
+
+**Fig. 2. A held-out forehand.** The example is the first test forehand in file order, cut nearest 5.0 seconds. At 0.5 seconds the measured arm swings outward while the forecast keeps it near the body. A model that gives one answer cannot know when the next swing starts, so it drifts toward an average pose. [Print figure](figures/player-motion/heldout-forehand.pdf)
+
+The run folder adds per-joint, per-stroke and per-player errors, training curves, a two-view storyboard and a PDF report. Predicted bone lengths drift by about 3 cm at one second because nothing tells the network that bones are rigid. Lab strokes repeated in a series are more regular than match play. Match footage gives estimated 2D poses, so the model would need retraining on detected poses with the ball as an extra input. [Reader and units](../src/rogernet/motion/mocap.py) · [Networks](../src/rogernet/motion/nets.py) · [Scoring](../src/rogernet/motion/evaluate.py)
 
 ## Read a real match frame
 

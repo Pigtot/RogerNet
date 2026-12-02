@@ -1,0 +1,36 @@
+# ------------------------------------------------------------
+# motion_mocap_mirror.yaml — ablation: same as motion_mocap.yaml + mirrored TRAINING windows.
+# Run:  .venv/bin/python -m rogernet motion train configs/motion_mocap_mirror.yaml --seed 0
+# Every value is an engineering CHOICE, not a measured requirement.
+# ------------------------------------------------------------
+
+experiment: motion_mocap_mirror
+seed: 0
+folds: 4                        # leave-people-out: every player is in the test set exactly once
+val_players: 2                  # per fold, for checkpoint choice only
+
+window:
+  fps: 50                       # 100 Hz capture, every 2nd frame kept
+  prefix_s: 1.0                 # the model sees the last second of the whole body
+  horizon_s: 1.0                # and predicts the next second, all frames at once
+  stride_s: 0.1
+
+report_horizons_s: [0.2, 0.5, 1.0]
+
+models:                         # name: architecture (frame | joint | gru) + size
+  player transformer:       {arch: frame, d: 128, heads: 4, layers: 3, ff: 384}   # one token per frame (MLX)
+  joint-token transformer:  {arch: joint, d: 128, heads: 4, layers: 3, ff: 384}   # one token per joint (MLX)
+  GRU:                      {arch: gru, hidden: 256, layers: 2}                     # PyTorch on MPS
+
+train:
+  epochs: 80
+  batch_size: 128
+  lr: 0.0005
+  weight_decay: 0.0001
+  patience: 12
+  grad_clip: 1.0
+
+augment_mirror: true            # true = add left↔right mirrored copies of TRAINING windows (ablation)
+motion_matching_k: 5
+bootstrap: 500
+example: {stroke: forehand, near_t0_s: 5.0}   # declared rule for the storyboard example (see plots.py)
