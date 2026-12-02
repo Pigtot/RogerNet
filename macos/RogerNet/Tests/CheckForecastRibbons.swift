@@ -4,6 +4,11 @@ import SwiftUI
 @main
 enum CheckForecastRibbons {
     static func main() {
+        let fade = ForecastRibbon.previousOpacity
+        precondition(fade(.nan) == 0 && fade(-1) == 0)
+        precondition(fade(0) == 0.55 && fade(0.065) == 0 && fade(1) == 0)
+        precondition(abs(fade(0.0325) - 0.275) < 1e-9)
+        precondition((1...65).allSatisfy { fade(Double($0) / 1000) < fade(Double($0 - 1) / 1000) })
         func knot(_ time: Double, _ x: CGFloat, _ y: CGFloat) -> RibbonKnot {
             RibbonKnot(time: time, point: CGPoint(x: x, y: y))
         }

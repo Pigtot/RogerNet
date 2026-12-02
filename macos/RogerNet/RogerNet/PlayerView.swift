@@ -34,7 +34,7 @@ private struct Trails: View {
 
     var body: some View {
         let animating = studio.isPlaying && !reduceMotion && studio.frozen == nil
-        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !animating)) { _ in
+        TimelineView(.animation(minimumInterval: 1.0 / 60, paused: !animating)) { _ in
             Canvas { context, _ in
                 guard !studio.isSeeking else { return }
                 var ctx = context
@@ -68,26 +68,30 @@ private struct Trails: View {
                     for point in points { observedDot(point, color, radius: 2.4) }
                 }
 
-                let elapsed = studio.player.currentTime().seconds - studio.time
-                let oldOpacity = animating && elapsed.isFinite ? 0.38 * max(0, 1 - max(0, elapsed)/0.065) : 0
+                let now = ContinuousClock.now
                 func ribbon(_ current: [RibbonKnot], previous: [RibbonKnot], schedule: [Double],
-                            color: Color, radius: CGFloat) {
+                            color: Color, radius: CGFloat, issuedAt: ContinuousClock.Instant) {
                     let runs = ForecastRibbon.runs(current, schedule: schedule)
                     guard !runs.isEmpty else { return }
-                    // Crossfade complete paths. Never blend two forecasts' coordinates.
-                    // A seek, camera cut or missing update clears the history in Studio.
-                    if oldOpacity > 0, !previous.isEmpty, previous.count == current.count {
+                    let elapsed = issuedAt.duration(to: now) / .seconds(1)
+                    let oldOpacity = animating ? ForecastRibbon.previousOpacity(elapsed: elapsed) : 0
+                    var fresh = ctx
+                    if oldOpacity > 0, previous != current,
+                       previous.map(\.time) == current.map(\.time) {
+                        // Fade only like-for-like horizons. Studio clears old paths on cuts and seeks.
                         var old = ctx
                         old.opacity = oldOpacity
                         for run in ForecastRibbon.runs(previous, schedule: schedule) {
                             ForecastRibbon.draw(run, radius: radius, color: color, in: old)
                         }
+                        fresh.opacity = 1 - oldOpacity
                     }
-                    for run in runs { ForecastRibbon.draw(run, radius: radius, color: color, in: ctx) }
+                    for run in runs { ForecastRibbon.draw(run, radius: radius, color: color, in: fresh) }
                 }
 
                 if studio.showPlayers {
                     let current = studio.drawnPlayers
+                    let playerIssuedAt = studio.playerRevisionTime
                     func player(_ path: [PlayerPrediction], _ previous: [PlayerPrediction], color: Color,
                                 tip: RibbonTip, label: String) {
                         guard let first = path.first, let end = path.last, end.horizon > 0 else { return }
@@ -95,7 +99,7 @@ private struct Trails: View {
                             values.map { RibbonKnot(time: $0.horizon, point: coord($0.x,$0.y)) }
                         }
                         ribbon(knots(path), previous: knots(previous), schedule: [0] + PlayerMotion.horizons,
-                               color: color, radius: 5)
+                               color: color, radius: 5, issuedAt: playerIssuedAt)
                         let start = coord(first.x, first.y)
                         tip.draw(at: coord(end.x, end.y), radius: 5, color: color, in: ctx)
                         guard first.horizon == 0, bounds.contains(start) else { return }
@@ -124,7 +128,8 @@ private struct Trails: View {
                         values.map { RibbonKnot(time: $0.horizon, point: coord($0.x,$0.y)) }
                     }
                     ribbon(knots(path), previous: knots(previous), schedule: [0] + Studio.leads,
-                           color: method.trailColor, radius: studio.comparingModels ? 4.3 : 6.2)
+                           color: method.trailColor, radius: studio.comparingModels ? 4.3 : 6.2,
+                           issuedAt: studio.ballRevisionTime)
                     if !studio.comparingModels {
                         for point in path.dropLast() where point.horizon > 0 {
                             RibbonTip.circle.draw(at: coord(point.x, point.y), radius: 2.5, color: method.trailColor, in: ctx)
@@ -135,6 +140,13 @@ private struct Trails: View {
                 // Draw all terminal markers above the full set of ribbons in comparison mode.
                 for (method, end) in ends {
                     method.trailTip.draw(at: end, radius: 6, color: method.trailColor, in: ctx)
+                }
+                if let mark = studio.displayedScoringMark, let x = mark.x, let y = mark.y {
+                    // Leave the actual ball visible inside the review ring.
+                    let point = coord(x, y)
+                    let ring = RibbonTip.circle.path(at: point, radius: 9)
+                    ctx.stroke(ring, with: .color(.black.opacity(0.9)), lineWidth: 4.5)
+                    ctx.stroke(ring, with: .color(.white), lineWidth: 2)
                 }
             }
         }.allowsHitTesting(false)

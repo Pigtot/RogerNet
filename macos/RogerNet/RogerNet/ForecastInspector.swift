@@ -75,13 +75,25 @@ struct ForecastInspector: View {
                 if let held = studio.frozen, let target = studio.targetTime {
                     VStack(alignment: .leading, spacing: 7) {
                         Text("Held at \(StudioClock.time(held.at, precise: true))").font(.caption)
-                        if target <= studio.duration {
-                            Button("View target frame") { studio.seek(target) }
-                            if studio.time >= target && (!studio.comparingModels || studio.comparison == nil) {
-                                Text(studio.comparison ?? "No visible mark near this target.")
-                                    .font(.caption).foregroundStyle(.secondary)
-                            }
+                        if target - Studio.scoringTolerance <= studio.duration {
+                            Button("Review scoring frame") { studio.reviewScoringFrame() }
+                                .disabled(studio.isSeeking)
+                                .help("Check the closest visible ball mark within 60 milliseconds of the target.")
                         }
+                        if target <= studio.duration {
+                            Button("View exact target") { studio.seek(target) }.disabled(studio.isSeeking)
+                        }
+                        Group {
+                            if let mark = studio.scoringMark {
+                                if studio.comparingModels {
+                                    Text(String(format: "Scored mark at %.3f s", mark.time))
+                                } else if let comparison = studio.comparison { Text(comparison) }
+                            } else if studio.reviewedWithoutMark {
+                                Text("No visible ball mark within 60 ms of the target.")
+                            } else if !studio.isSeeking && studio.time >= target {
+                                Text("No scored mark yet.")
+                            }
+                        }.font(.caption).foregroundStyle(.secondary)
                     }
                 }
                 Divider()
@@ -168,6 +180,7 @@ private struct BallHeightPlot: View {
     var body: some View {
         let data = samples
         let lead = studio.lead
+        let right = max(lead, data.last(where: { $0.method == nil })?.seconds ?? lead)
         // Keep the frame edges stable, and make room if a model predicts above or below the picture.
         let heights = data.map(\.height)
         let low = min(0, floor((heights.min() ?? 0) / 50) * 50)
@@ -193,7 +206,7 @@ private struct BallHeightPlot: View {
                 }
             }
             .chartLegend(.hidden)
-            .chartXScale(domain: -1...lead)
+            .chartXScale(domain: -1...right)
             .chartYScale(domain: low...high)
             .chartXAxis {
                 AxisMarks(values: [-1.0, 0, lead]) { value in

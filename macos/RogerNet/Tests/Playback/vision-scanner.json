@@ -1,0 +1,53 @@
+{
+  "macOS" : "Version 27.2.1 (Build 26B8132)",
+  "method" : "Scan the full movie from time zero with no annotation input. Score only on the same independently reviewed video frame (up to 1.1 ms timestamp quantization). A hit lies within 1% of the displayed image diagonal from the reviewed ball center.",
+  "runs" : [
+    {
+      "candidates" : [
+        {
+          "time" : 2.377,
+          "xPx" : 733.0078125,
+          "yPx" : 249.99999649822712
+        }
+      ],
+      "detectedFrames" : 1,
+      "detectionsAtInvisibleReviews" : 0,
+      "detectionsAtUnreviewedTimes" : 1,
+      "detectionsAtVisibleReviews" : 0,
+      "height" : 720,
+      "hitRadiusPx" : 14.686047800548657,
+      "hitsAtVisibleReviews" : 0,
+      "movie" : "djokovic.mp4",
+      "reviewedInvisibleFrames" : 0,
+      "reviewedVisibleFrames" : 33,
+      "scannerCutTimes" : [
+
+      ],
+      "sha256" : "c84f5a22e263cafa9c44faf2dccf538db84d3c55d8c844a38d69959014ebbfed",
+      "sourceFrames" : 158,
+      "width" : 1280
+    },
+    {
+      "candidates" : [
+
+      ],
+      "detectedFrames" : 0,
+      "detectionsAtInvisibleReviews" : 0,
+      "detectionsAtUnreviewedTimes" : 0,
+      "detectionsAtVisibleReviews" : 0,
+      "height" : 1080,
+      "hitRadiusPx" : 22.029071700822982,
+      "hitsAtVisibleReviews" : 0,
+      "movie" : "vina.mp4",
+      "reviewedInvisibleFrames" : 7,
+      "reviewedVisibleFrames" : 125,
+      "scannerCutTimes" : [
+
+      ],
+      "sha256" : "dca2c3b9849e9baed05e3c454c294c774a335d2ac4a4e2db084d7bc7f6a13160",
+      "sourceFrames" : 357,
+      "width" : 1920
+    }
+  ],
+  "scanner" : "RogerNet VisionBallScanner, unmodified"
+}

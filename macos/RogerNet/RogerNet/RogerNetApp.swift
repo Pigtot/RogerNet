@@ -212,11 +212,12 @@ private struct MatchGuide: View {
             Text("Watching a rally").font(.title2.bold())
             Text("Open a movie or choose a point in the library. Space plays or pauses. The arrow keys move one second. The comma and period keys move one video frame.")
             Text("Choose a ball model and a look-ahead in the inspector. Solid marks show the ball’s recent positions. A translucent trail connects the predicted positions. Its outlined tip marks the selected look-ahead. Cyan follows the near player and coral follows the far player.")
-            Text("Choose Hold forecast, then View target frame to compare a prediction with the rally. An error in pixels appears when there is a ball mark close to that time.")
-            Text("Turn on Compare models to see three ball trails from the same frame. Hold them and view the target to see how far each prediction missed.")
+            Text("Choose Hold forecast, then Review scoring frame to jump to the closest visible ball mark within 60 milliseconds of the target. The court shows the scored mark. The inspector gives its time and the distance each forecast missed, in image pixels. View exact target takes you to the requested time.")
+            Text("Turn on Compare models to see all three ball forecasts from the same frame.")
             Divider()
             Text("Privacy").font(.headline)
             Text("RogerNet processes video on this Mac. Your library keeps access to the files you open. Control-click an imported movie and choose Remove from Library to forget it. The original movie stays in Finder.")
+            Link("Read the full privacy policy", destination: URL(string: "https://github.com/Pigtot/RogerNet/blob/main/macos/RogerNet/Privacy.md")!)
             DisclosureGroup("Model and footage credits") {
                 ScrollView {
                     Text(credits).font(.caption).textSelection(.enabled)

@@ -20,9 +20,15 @@ private struct ForecastRequest {
     let generation: Int
 }
 
+private struct ScoringReview {
+    let destination: CMTime
+    let mark: BallObservation?
+}
+
 @MainActor
 final class Studio: ObservableObject {
     static let leads: [Double] = [0.2, 0.5, 1, 2, 3, 4, 5]
+    static let scoringTolerance = 0.06
     let player = AVPlayer()
     @Published var query = ""
     @Published var muted = true {
@@ -67,6 +73,8 @@ final class Studio: ObservableObject {
     @Published private(set) var playerTrails = PlayerTrails(near: [], far: [])
     @Published private(set) var showPlayers = true
     private(set) var lastBallPath: [ForecastPoint] = []
+    private(set) var ballRevisionTime = ContinuousClock.now
+    private(set) var playerRevisionTime = ContinuousClock.now
     private(set) var lastAlternatives: [BallMethod: [ForecastPoint]] = [:]
     private(set) var lastPlayerPaths = PlayerTrails(near: [], far: [])
     private var previousCutoff = -1.0
@@ -75,7 +83,10 @@ final class Studio: ObservableObject {
     private var stillTask: Task<Void, Never>?
     private var motionRows: [PlayerPair] = []
     private var models: [BallMethod: BallForecaster] = [:]
-    @Published private(set) var frozen: HeldForecast?
+    @Published private(set) var frozen: HeldForecast? {
+        didSet { scoringReview = nil }
+    }
+    private var scoringReview: ScoringReview?
     @Published private(set) var rate: Float = 1
     private var timeline: [BallObservation] = []
     @Published var trackingEnabled = true
@@ -284,6 +295,7 @@ final class Studio: ObservableObject {
     }
 
     private func startPlayback() {
+        scoringReview = nil
         audioClockCheck?.cancel()
         configureSound()
         let begin = player.currentTime().seconds
@@ -363,7 +375,7 @@ final class Studio: ObservableObject {
         seekExact(CMTime(seconds: target, preferredTimescale: 60000), playAfter: playAfter)
     }
 
-    private func seekExact(_ target: CMTime, playAfter: Bool = false) {
+    private func seekExact(_ target: CMTime, playAfter: Bool = false, review: ScoringReview? = nil) {
         guard ready else { return }
         pause()
         clearForecast()
@@ -373,14 +385,20 @@ final class Studio: ObservableObject {
         let token = seekNumber
         seekDestination = target
         isSeeking = true
+        scoringReview = review
         if let frozen, target.seconds < frozen.at { self.frozen = nil }
-        update(at: target.seconds)
+        // A review may seek to a future mark. Keep even the requested time private until arrival.
+        if review == nil { update(at: target.seconds) }
         player.seek(to: target, toleranceBefore: .zero, toleranceAfter: .zero) { [weak self] finished in
             Task { @MainActor in
                 guard let self, self.seekNumber == token else { return }
                 self.isSeeking = false
                 self.seekDestination = nil
-                guard finished else { return }
+                guard finished else {
+                    self.scoringReview = nil
+                    self.update(at: self.player.currentTime().seconds)
+                    return
+                }
                 self.update(at: self.player.currentTime().seconds)
                 if playAfter { self.startPlayback() }
                 else { self.refreshStill() }
@@ -396,7 +414,8 @@ final class Studio: ObservableObject {
         generator.maximumSize = CGSize(width: 1920, height: 1920)
         generator.requestedTimeToleranceBefore = .zero
         generator.requestedTimeToleranceAfter = .zero
-        let requested = player.currentTime()
+        // Decode the marked source frame even if the playback clock quantizes its presentation time.
+        let requested = scoringReview?.destination ?? player.currentTime()
         let request = seekNumber
         stillTask = Task { [weak self] in
             // Prefer the exact frame over an earlier keyframe. At movie end the player
@@ -428,6 +447,7 @@ final class Studio: ObservableObject {
 
     func stepFrame(_ direction: Int) {
         guard ready, let frameStepper, direction == 1 || direction == -1 else { return }
+        scoringReview = nil
         pause()
         pendingFrames += direction
         guard frameWork == nil else { return }
@@ -503,6 +523,7 @@ final class Studio: ObservableObject {
     }
 
     private func publish(_ result: [ForecastPoint], at cutoff: Double) {
+        ballRevisionTime = .now
         issuedCutoff = result.isEmpty ? nil : cutoff
         if let mark = history.last, mark.isVisible, cutoff - mark.time <= 0.4, let x = mark.x, let y = mark.y {
             issuedAnchor = ForecastPoint(horizon: 0, x: x, y: y)
@@ -526,6 +547,7 @@ final class Studio: ObservableObject {
         time = max(0, min(value, duration))
         let sceneStart = cutTimes.last(where: { $0 <= time }) ?? 0
         if !isSeeking { prepareTracking(at: time) }
+        playerRevisionTime = .now
         playerTrails = isSeeking ? PlayerTrails(near: [], far: []) :
             PlayerMotion.forecast(at: time, observations: motionRows, sceneStart: sceneStart)
         if sceneStart > value - dt { lastBallPath = []; lastAlternatives = [:]; lastPlayerPaths = PlayerTrails(near: [], far: []) }
@@ -565,9 +587,15 @@ final class Studio: ObservableObject {
     // Keep the original issuing frame on hold. Reveal later marks only as playback reaches them.
     var heightPlotMarks: ArraySlice<BallObservation> {
         guard ready, !isSeeking else { return [] }
+        if scoringReview != nil && completedReview == nil { return [] }
         let cutoff = frozen?.at ?? issuedCutoff ?? time
         let start = max(cutTimes.last(where: { $0 <= cutoff }) ?? 0, cutoff - 1)
-        let end = frozen == nil ? cutoff : min(time, cutoff + lead)
+        let observedThrough = displayedScoringMark?.time ?? time
+        let end = frozen == nil ? cutoff : min(observedThrough, max(cutoff + lead, scoringMark?.time ?? cutoff))
+        return marks(from: start, through: end)
+    }
+
+    private func marks(from start: Double, through end: Double) -> ArraySlice<BallObservation> {
         var low = 0, high = timeline.count
         while low < high {
             let mid = low + (high - low) / 2
@@ -738,25 +766,53 @@ final class Studio: ObservableObject {
         } catch { self.error = error.localizedDescription }
     }
 
-    // Reveal an observed target only once that frame has actually been played.
-    private var targetMark: BallObservation? {
-        guard let held = frozen, let targetTime, time >= targetTime else { return nil }
-        let sceneStart = cutTimes.last(where: { $0 <= time }) ?? 0
-        guard held.at >= sceneStart else { return nil }
-        let latest = min(time, targetTime + 0.06)
-        let marks = timeline.filter { $0.time > held.at && $0.time <= latest &&
-            $0.time >= targetTime - 0.06 && $0.isVisible }
-        return marks.min(by: { abs($0.time-targetTime) < abs($1.time-targetTime) })
+    private func closestScoringMark(through latest: Double) -> BallObservation? {
+        guard let held = frozen, let target = targetTime else { return nil }
+        let nextCut = cutTimes.first(where: { $0 > held.at }) ?? .infinity
+        guard target < nextCut else { return nil }
+        let candidates = marks(from: target - Self.scoringTolerance,
+                               through: min(latest, target + Self.scoringTolerance))
+        return candidates.filter { $0.isVisible && $0.time > held.at && $0.time < nextCut }
+            .min { abs($0.time - target) < abs($1.time - target) }
+    }
+
+    func reviewScoringFrame() {
+        guard ready, !isSeeking, let target = targetTime, frozen != nil,
+              target - Self.scoringTolerance <= duration else { return }
+        let end = min(duration, target + Self.scoringTolerance)
+        let mark = closestScoringMark(through: end)
+        // Round upward by at most a nanosecond so a rational sample boundary stays on its frame.
+        let landing = CMTime(value: Int64(ceil((mark?.time ?? end) * 1e9)), timescale: 1_000_000_000)
+        cancelFrameSteps()
+        seekExact(landing, review: ScoringReview(destination: landing, mark: mark))
+    }
+
+    private var completedReview: ScoringReview? {
+        guard let review = scoringReview, ready, frozen != nil, !isSeeking, !isPlaying,
+              abs(time - review.destination.seconds) < 0.001 else { return nil }
+        // The paused image arrives asynchronously after AVPlayer completes its seek.
+        if review.mark != nil && pausedFrame == nil { return nil }
+        return review
+    }
+
+    var displayedScoringMark: BallObservation? { completedReview?.mark }
+    var reviewedWithoutMark: Bool { completedReview.map { $0.mark == nil } ?? false }
+
+    var scoringMark: BallObservation? {
+        guard ready, !isSeeking, frozen != nil else { return nil }
+        if scoringReview != nil { return displayedScoringMark }
+        guard let target = targetTime, time >= target else { return nil }
+        return closestScoringMark(through: time)
     }
 
     func miss(of endpoint: ForecastPoint) -> Double? {
-        guard let mark = targetMark, let x = mark.x, let y = mark.y else { return nil }
+        guard let mark = scoringMark, let x = mark.x, let y = mark.y else { return nil }
         return hypot((endpoint.x-x)*size.width, (endpoint.y-y)*size.height)
     }
 
     var comparison: String? {
-        guard let held = frozen, let mark = targetMark, let pixels = miss(of: held.point) else { return nil }
-        return String(format: "%.0f px from the mark at %@", pixels, StudioClock.time(mark.time, precise: true))
+        guard let held = frozen, let mark = scoringMark, let pixels = miss(of: held.point) else { return nil }
+        return String(format: "%.0f px from the mark at %.3f s", pixels, mark.time)
     }
 
     private func access(_ url: URL) {

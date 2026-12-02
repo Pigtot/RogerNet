@@ -1,7 +1,6 @@
 # Build the public Mac viewer with its Core ML models and optional licensed match samples.
 import argparse
 import hashlib
-import json
 import os
 import platform
 import plistlib
@@ -10,6 +9,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+from embed_public_match_samples import embed
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -90,22 +90,7 @@ def build(samples):
                             raise
             shutil.copytree(compiled, resources / (stem + ".mlmodelc"))
         if samples:
-            target = resources / "MatchSample"
-            target.mkdir()
-            for stem in ("vina", "djokovic"):
-                info = json.loads((samples / f"{stem}.roger.json").read_text())
-                players = json.loads((samples / f"{stem}.players.json").read_text())
-                movie = samples / f"{stem}.mp4"
-                with movie.open("rb") as handle:
-                    digest = hashlib.file_digest(handle, "sha256").hexdigest()
-                if (
-                    info["movieFile"] != movie.name
-                    or not digest == info["videoSHA256"] == players["videoSHA256"]
-                ):
-                    raise ValueError(f"Movie and annotations do not match for {stem}")
-                for suffix in ("mp4", "roger.json", "players.json"):
-                    shutil.copy2(samples / f"{stem}.{suffix}", target)
-            shutil.copy2(samples / "FOOTAGE-LICENSES.txt", target)
+            embed(samples, resources / "MatchSample")
         run(
             "codesign",
             "--force",

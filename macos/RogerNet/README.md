@@ -2,17 +2,19 @@
 
 Pause a point, choose **Compare models**, and play forward to see which ball forecast came closest. The sample build opens with Juan Mónaco and Carlos Berlocq on clay and includes a second point featuring Novak Djokovic. Both videos and all models run on the Mac.
 
-[Mac preview and Core ML models](https://github.com/Pigtot/RogerNet/releases/tag/studio-preview-v1) · [Watch a match in your browser](../../docs/demos/atp/) · [Footage credits](../../docs/demos/atp/#footage-credits)
+The included rallies use ball and foot positions reviewed frame by frame. In a separate test on the two movies alone, the automatic ball detector returned a position on **0 of 158 frames** where a reviewer had marked a visible ball. On your own movie, pause and use the pen to mark the ball over several frames, or import a matching track. [Playback and tracking measurements](Tests/Playback/)
 
-![The Mac viewer on the Viña del Mar rally with three held ball forecasts, both players’ projected paths and the observed ball height in the inspector.](studio-preview.png)
+[Download RogerNet Studio 1.1.1 for Mac](https://github.com/Pigtot/RogerNet/releases/tag/studio-preview-v1.1.1) · [Core ML models](https://github.com/Pigtot/RogerNet/releases/tag/studio-preview-v1) · [Watch a match in your browser](../../docs/demos/atp/) · [Footage credits](../../docs/demos/atp/#footage-credits)
 
-At the held one-second target, the transformer missed the visible ball mark by **288 px**, the GRU by **225 px** and the physics-informed network by **221 px**. The screenshot captures the actual Mac viewer on this one play. The Viña footage is by Vicente Alti, and the US Open thumbnail is by JC. The composite screenshot is available under CC BY-SA 2.0 with both creators credited. [Original works and licences](../../docs/demos/atp/#footage-credits) · [Screenshot licence](https://creativecommons.org/licenses/by-sa/2.0/)
+![Three held forecasts on the Viña del Mar rally. A white ring locates the scored ball, both players have projected paths, and the side graph shows how the ball moved.](store/01-held-forecast-mac.png)
+
+The models issued their forecasts at **4.004 s**. One second later, the transformer missed the visible ball mark at **5.005 s** by **288 px**, the GRU by **225 px** and the physics-informed network by **221 px**. The screenshot captures the actual Mac viewer on this play. The Viña footage is by Vicente Alti, and the US Open thumbnail is by JC. The composite screenshot is available under CC BY-SA 2.0 with both creators credited. [Original works and licences](../../docs/demos/atp/#footage-credits) · [Screenshot licence](https://creativecommons.org/licenses/by-sa/2.0/)
 
 ## Watch one forecast
 
 1. Open the Viña del Mar match. A translucent ribbon runs from the observed ball through the selected model’s future positions. The player paths start at the feet. Their ends show projected movement in the image.
 2. Select **Compare models** in the inspector. The transformer, GRU and physics-informed model each use the observations available at that point. The graph shows predicted height in the camera image as time advances.
-3. Choose a look-ahead and select **Hold forecast**. Use **View target frame** to keep the issued forecasts on screen and compare them with the later ball mark when one exists.
+3. Choose a look-ahead and select **Hold forecast**, then **Review scoring frame**. A white ring locates the recorded ball mark closest to the target time, within 60 milliseconds and in the same shot. The inspector shows the gap from each model’s endpoint in source-image pixels. **View exact target** takes you to the requested time, even when that frame has no mark.
 
 | Control | Action |
 | --- | --- |
@@ -46,10 +48,11 @@ To embed the two public excerpts, first fetch the two original recordings using 
 
 ```sh
 .venv/bin/python scripts/prepare_public_match_samples.py \
-  --source-dir data/raw/http --output outputs/public-match-sample/MatchSample
-.venv/bin/python scripts/build_macos.py --samples outputs/public-match-sample/MatchSample
+  --source-dir data/raw/http --output macos/RogerNet/MatchSample
+.venv/bin/python scripts/build_macos.py --samples macos/RogerNet/MatchSample
 ```
 
+The Xcode target reads the same prepared folder. It verifies the movies against their annotations and copies the two excerpts, four observation files and footage credits into the app. An empty folder builds the viewer for imported movies. [App Store preparation](store/)
 
 ## Verify the sample build
 

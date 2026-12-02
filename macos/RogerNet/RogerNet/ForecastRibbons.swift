@@ -1,7 +1,7 @@
 // Render time-aware forecast ribbons in image pixels without changing the model's endpoints.
 import SwiftUI
 
-struct RibbonKnot {
+struct RibbonKnot: Equatable {
     let time: Double
     let point: CGPoint
 }
@@ -38,6 +38,14 @@ enum RibbonTip {
 }
 
 enum ForecastRibbon {
+    // Ease a revision in display time, so slow-motion playback uses the same short transition.
+    // The endpoint markers always stay at the current issued coordinates.
+    static func previousOpacity(elapsed: Double) -> Double {
+        guard elapsed.isFinite, elapsed >= 0, elapsed < 0.065 else { return 0 }
+        let u = elapsed / 0.065
+        return 0.55 * (1 - u * u * (3 - 2 * u))
+    }
+
     // A missing horizon cuts the ribbon. Endpoints beyond the image are still meaningful:
     // clip the final drawing to the video instead of dragging those endpoints onto its edge.
     static func runs(_ knots: [RibbonKnot], schedule: [Double]) -> [[RibbonKnot]] {

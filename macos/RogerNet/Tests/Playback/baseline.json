@@ -1,0 +1,350 @@
+{
+  "chip": "Apple M5 Max",
+  "dropMethod": "AVPlayerItem access-log drop delta when available. Missing field means the local player supplied no counter. The output probe measures decoder delivery. Display-link callbacks measure the window clock; neither proves physical scanout.",
+  "endpointMethod": "Source-image pixel distance between consecutive observed +0.50 s model endpoints, only for issuance intervals of at most 0.20 s. Changes between issuances describe model revisions.",
+  "frameMethod": "Compare distinct AVPlayerItemVideoOutput timestamps to AVAssetReader compressed sample output PTS on the edited movie timeline in [1.5, 5.5) movie seconds. Match each output to the nearest unique source sample within 1100 microseconds. The MP4 timebase is milliseconds and adjacent samples are over 30 ms apart.",
+  "measuredMovieSeconds": [
+    1.5,
+    5.5
+  ],
+  "model": "Transformer, GRU and PINN together; half-second look-ahead",
+  "os": "Version 27.2.1 (Build 26B8132)",
+  "pollTargetHz": 120,
+  "runs": [
+    {
+      "clip": "djokovic.mp4",
+      "cutoffIntervalsMs": {
+        "maximum": 583.3451249999997,
+        "median": 83.33620900000005,
+        "p95": 83.39554199999988
+      },
+      "displayCallbackGapsMs": {
+        "maximum": 17.046666660462506,
+        "median": 8.33362499543,
+        "p95": 12.378291663480923
+      },
+      "displayCallbacks": 462,
+      "duplicateSourceMatches": 0,
+      "halfSecondEndpointStepPixels": {
+        "GRU": {
+          "maximum": 511.87091606158464,
+          "median": 26.93218701417728,
+          "p95": 273.64704113991735
+        },
+        "PINN": {
+          "maximum": 495.34684655631634,
+          "median": 40.726444157320245,
+          "p95": 461.1814136298761
+        },
+        "Transformer": {
+          "maximum": 508.6380031550927,
+          "median": 26.70946160042108,
+          "p95": 179.543547245392
+        }
+      },
+      "matchedSourceFrames": 96,
+      "maximumMatchedPTSOffsetUs": 0,
+      "missingSourcePTSUs": [],
+      "observedForecastBatches": 34,
+      "outputUniquePTS": 96,
+      "pollGapsMs": {
+        "maximum": 20.736166668939404,
+        "median": 8.342250002897345,
+        "p95": 15.790749996085651
+      },
+      "pollSamples": 452,
+      "readyVideoLayer": true,
+      "repetition": 1,
+      "sourceFrames": 96,
+      "sourceSHA256": "c84f5a22e263cafa9c44faf2dccf538db84d3c55d8c844a38d69959014ebbfed",
+      "unexpectedOutputPTSUs": [],
+      "videoBufferArrivalGapsMs": {
+        "maximum": 53.28437499701977,
+        "median": 41.68295833369484,
+        "p95": 50.80741666461108
+      },
+      "visibleWindow": true
+    },
+    {
+      "clip": "vina.mp4",
+      "cutoffIntervalsMs": {
+        "maximum": 83.38995799999971,
+        "median": 83.3312080000006,
+        "p95": 83.37412500000019
+      },
+      "displayCallbackGapsMs": {
+        "maximum": 18.602458338136785,
+        "median": 8.333500001754146,
+        "p95": 12.952833334566094
+      },
+      "displayCallbacks": 456,
+      "duplicateSourceMatches": 0,
+      "halfSecondEndpointStepPixels": {
+        "GRU": {
+          "maximum": 717.1510513572443,
+          "median": 60.32957035111943,
+          "p95": 289.8359635003165
+        },
+        "PINN": {
+          "maximum": 526.52833207596,
+          "median": 118.97519605139239,
+          "p95": 346.50885886802536
+        },
+        "Transformer": {
+          "maximum": 296.8950876278109,
+          "median": 51.3504014412986,
+          "p95": 271.33635957013627
+        }
+      },
+      "matchedSourceFrames": 120,
+      "maximumMatchedPTSOffsetUs": 0,
+      "missingSourcePTSUs": [],
+      "observedForecastBatches": 48,
+      "outputUniquePTS": 120,
+      "pollGapsMs": {
+        "maximum": 19.567666662624106,
+        "median": 8.331500001077075,
+        "p95": 13.080124997941311
+      },
+      "pollSamples": 476,
+      "readyVideoLayer": true,
+      "repetition": 1,
+      "sourceFrames": 120,
+      "sourceSHA256": "dca2c3b9849e9baed05e3c454c294c774a335d2ac4a4e2db084d7bc7f6a13160",
+      "unexpectedOutputPTSUs": [],
+      "videoBufferArrivalGapsMs": {
+        "maximum": 41.68287500215229,
+        "median": 33.33166666561738,
+        "p95": 41.291541667305864
+      },
+      "visibleWindow": true
+    },
+    {
+      "clip": "vina.mp4",
+      "cutoffIntervalsMs": {
+        "maximum": 83.74691700000002,
+        "median": 83.33308299999986,
+        "p95": 83.3839589999994
+      },
+      "displayCallbackGapsMs": {
+        "maximum": 21.296916667779442,
+        "median": 8.336041668371763,
+        "p95": 14.622416667407379
+      },
+      "displayCallbacks": 432,
+      "duplicateSourceMatches": 0,
+      "halfSecondEndpointStepPixels": {
+        "GRU": {
+          "maximum": 717.1395315919987,
+          "median": 60.332038519122676,
+          "p95": 289.8347613566571
+        },
+        "PINN": {
+          "maximum": 526.4411072661163,
+          "median": 118.99142529543073,
+          "p95": 346.49165705925213
+        },
+        "Transformer": {
+          "maximum": 296.89789733654266,
+          "median": 51.345940610434376,
+          "p95": 271.33882772909254
+        }
+      },
+      "matchedSourceFrames": 120,
+      "maximumMatchedPTSOffsetUs": 0,
+      "missingSourcePTSUs": [],
+      "observedForecastBatches": 48,
+      "outputUniquePTS": 120,
+      "pollGapsMs": {
+        "maximum": 16.60262500081444,
+        "median": 8.340208332811017,
+        "p95": 13.601833335997071
+      },
+      "pollSamples": 457,
+      "readyVideoLayer": true,
+      "repetition": 2,
+      "sourceFrames": 120,
+      "sourceSHA256": "dca2c3b9849e9baed05e3c454c294c774a335d2ac4a4e2db084d7bc7f6a13160",
+      "unexpectedOutputPTSUs": [],
+      "videoBufferArrivalGapsMs": {
+        "maximum": 41.70562500075903,
+        "median": 33.337291664793156,
+        "p95": 37.421166663989425
+      },
+      "visibleWindow": true
+    },
+    {
+      "clip": "djokovic.mp4",
+      "cutoffIntervalsMs": {
+        "maximum": 583.3431250000003,
+        "median": 83.33483299999989,
+        "p95": 83.60470799999997
+      },
+      "displayCallbackGapsMs": {
+        "maximum": 16.661666668369435,
+        "median": 8.334749996720348,
+        "p95": 13.03054166783113
+      },
+      "displayCallbacks": 460,
+      "duplicateSourceMatches": 0,
+      "halfSecondEndpointStepPixels": {
+        "GRU": {
+          "maximum": 511.871180632831,
+          "median": 26.93271603259095,
+          "p95": 273.6465053699642
+        },
+        "PINN": {
+          "maximum": 495.33385152374285,
+          "median": 40.762503112152444,
+          "p95": 461.19009695005474
+        },
+        "Transformer": {
+          "maximum": 508.6371770985586,
+          "median": 26.69180810773527,
+          "p95": 179.53861022101916
+        }
+      },
+      "matchedSourceFrames": 96,
+      "maximumMatchedPTSOffsetUs": 0,
+      "missingSourcePTSUs": [],
+      "observedForecastBatches": 34,
+      "outputUniquePTS": 96,
+      "pollGapsMs": {
+        "maximum": 20.36591666546883,
+        "median": 8.333333331393078,
+        "p95": 15.102541670785286
+      },
+      "pollSamples": 473,
+      "readyVideoLayer": true,
+      "repetition": 2,
+      "sourceFrames": 96,
+      "sourceSHA256": "c84f5a22e263cafa9c44faf2dccf538db84d3c55d8c844a38d69959014ebbfed",
+      "unexpectedOutputPTSUs": [],
+      "videoBufferArrivalGapsMs": {
+        "maximum": 47.31612500472693,
+        "median": 41.901333337591495,
+        "p95": 47.06758333486505
+      },
+      "visibleWindow": true
+    },
+    {
+      "clip": "djokovic.mp4",
+      "cutoffIntervalsMs": {
+        "maximum": 583.3395419999996,
+        "median": 83.33345800000025,
+        "p95": 83.3768749999999
+      },
+      "displayCallbackGapsMs": {
+        "maximum": 18.640374997630715,
+        "median": 8.335041668033227,
+        "p95": 13.21016666770447
+      },
+      "displayCallbacks": 454,
+      "duplicateSourceMatches": 0,
+      "halfSecondEndpointStepPixels": {
+        "GRU": {
+          "maximum": 511.8717020151233,
+          "median": 26.9345503086803,
+          "p95": 273.6473078132891
+        },
+        "PINN": {
+          "maximum": 495.3430996151404,
+          "median": 40.756924776354225,
+          "p95": 461.1884927748638
+        },
+        "Transformer": {
+          "maximum": 508.63891865413376,
+          "median": 26.694086243564627,
+          "p95": 179.5421190330237
+        }
+      },
+      "matchedSourceFrames": 96,
+      "maximumMatchedPTSOffsetUs": 0,
+      "missingSourcePTSUs": [],
+      "observedForecastBatches": 34,
+      "outputUniquePTS": 96,
+      "pollGapsMs": {
+        "maximum": 16.884916665730998,
+        "median": 8.33483333553886,
+        "p95": 13.027583328948822
+      },
+      "pollSamples": 470,
+      "readyVideoLayer": true,
+      "repetition": 3,
+      "sourceFrames": 96,
+      "sourceSHA256": "c84f5a22e263cafa9c44faf2dccf538db84d3c55d8c844a38d69959014ebbfed",
+      "unexpectedOutputPTSUs": [],
+      "videoBufferArrivalGapsMs": {
+        "maximum": 49.651458335574716,
+        "median": 41.617916664108634,
+        "p95": 45.768333329760935
+      },
+      "visibleWindow": true
+    },
+    {
+      "clip": "vina.mp4",
+      "cutoffIntervalsMs": {
+        "maximum": 84.20083399999979,
+        "median": 83.33620900000005,
+        "p95": 83.35612499999989
+      },
+      "displayCallbackGapsMs": {
+        "maximum": 21.873833335121162,
+        "median": 8.33483333553886,
+        "p95": 14.879583330184687
+      },
+      "displayCallbacks": 445,
+      "duplicateSourceMatches": 0,
+      "halfSecondEndpointStepPixels": {
+        "GRU": {
+          "maximum": 717.1410359421368,
+          "median": 60.33161717958404,
+          "p95": 289.82928191443796
+        },
+        "PINN": {
+          "maximum": 526.332189430822,
+          "median": 119.00797907796752,
+          "p95": 346.50372720215415
+        },
+        "Transformer": {
+          "maximum": 296.89539701226596,
+          "median": 51.351347635739245,
+          "p95": 271.3310014424861
+        }
+      },
+      "matchedSourceFrames": 120,
+      "maximumMatchedPTSOffsetUs": 0,
+      "missingSourcePTSUs": [],
+      "observedForecastBatches": 48,
+      "outputUniquePTS": 120,
+      "pollGapsMs": {
+        "maximum": 13.50179166183807,
+        "median": 8.337583334650844,
+        "p95": 11.627624997345265
+      },
+      "pollSamples": 474,
+      "readyVideoLayer": true,
+      "repetition": 3,
+      "sourceFrames": 120,
+      "sourceSHA256": "dca2c3b9849e9baed05e3c454c294c774a335d2ac4a4e2db084d7bc7f6a13160",
+      "unexpectedOutputPTSUs": [],
+      "videoBufferArrivalGapsMs": {
+        "maximum": 41.915083333151415,
+        "median": 33.33341667166678,
+        "p95": 41.03429166571004
+      },
+      "visibleWindow": true
+    }
+  ],
+  "sourceFingerprint": {
+    "baseGitCommit": "0b7f583",
+    "label": "baseline",
+    "method": "SHA-256 of all app Swift files sorted by repository-relative path, concatenating path, NUL, then file bytes.",
+    "probeSha256": "30575b34261d04068a023e921cc44278596b8f7518f6ec24381fe2ae7ba02343",
+    "swiftSourcesSha256": "520bf753b6f0b2c2c76b6b0becb8982240e2c58af0fb803a7eaf39be0bbacae5"
+  },
+  "windowPoints": [
+    1190,
+    730
+  ]
+}
