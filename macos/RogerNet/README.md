@@ -54,6 +54,15 @@ To embed the two public excerpts, first fetch the two original recordings using 
 
 The Xcode target reads the same prepared folder. It verifies the movies against their annotations and copies the two excerpts, four observation files and footage credits into the app. An empty folder builds the viewer for imported movies. [App Store preparation](store/)
 
+To make a local Apple Silicon archive for testing in Xcode, run this after preparing the models and samples. The command uses an ad hoc signature.
+
+```sh
+xcodebuild archive -project macos/RogerNet/RogerNet.xcodeproj -scheme RogerNet \
+  -configuration Release -destination 'generic/platform=macOS' \
+  -archivePath build/RogerNet-1.1.1.xcarchive ARCHS=arm64 \
+  CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=-
+```
+
 ## Verify the sample build
 
 This check opens both public matches, loads the three ball models and the half-second specialist, freezes a forecast and steps the video past its target. Use the sample build above and run from the project root.
@@ -63,4 +72,6 @@ xcrun swiftc -D ROGERNET_UI_BENCHMARK -swift-version 5 -O \
   macos/RogerNet/RogerNet/*.swift macos/RogerNet/RogerNet/Inference/*.swift \
   macos/RogerNet/Tests/CheckPublicSamples.swift -o build/check-public-samples
 build/check-public-samples build/Public/RogerNet.app
+# To verify the archived models and movies:
+build/check-public-samples build/RogerNet-1.1.1.xcarchive/Products/Applications/RogerNet.app
 ```
