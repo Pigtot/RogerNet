@@ -6,6 +6,8 @@
 #   * folds hold out people: every player tested once, no player in two roles in a fold
 #   * windows are causal: changing frames after the cutoff cannot change the model input
 #   * the zero-velocity baseline really predicts "stay at the t0 pose"
+#   * the app's hip frame: pelvis at 0, hips facing +x every frame, bone lengths unchanged,
+#     and the same answer whatever way the whole body was turned (as Apple Vision reports it)
 #   * MLX-trained weights give the same outputs in PyTorch
 # ------------------------------------------------------------
 
@@ -117,6 +119,28 @@ def test_zero_velocity_keeps_the_t0_pose():
     _P, H, _ = spec.steps()
     pos = W.to_positions(B.zero_velocity(w, H), w)
     assert np.allclose(pos, np.repeat(w["prefix"][:, -1:], H, axis=1))
+
+
+def test_hip_frame_puts_every_frame_on_its_own_hips():
+    spec = W.MotionWindowSpec()
+    w = W.make_windows([_synthetic_take()], ["p0"], spec)
+    h = W.hip_frame(w)
+    for k in ("prefix", "future"):
+        p = h[k]
+        assert np.allclose(p[..., J["pelvis"], :], 0, atol=1e-6)
+        hips = p[..., J["r_hip"], :] - p[..., J["l_hip"], :]
+        assert np.allclose(hips[..., 0], 0, atol=1e-5)  # hips across the body (along y) …
+        assert (hips[..., 1] < 0).all()  # … with the left hip on +y, so the body faces +x
+        assert np.allclose(bone_lengths(p), bone_lengths(w[k]), atol=1e-5)
+    turned = dict(w)  # turn every frame differently about z: the hip frame must not notice
+    rng = np.random.default_rng(0)
+    for k in ("prefix", "future"):
+        a = rng.uniform(-np.pi, np.pi, w[k].shape[:2])[..., None]
+        x, y = w[k][..., 0], w[k][..., 1]
+        turned[k] = np.stack(
+            [np.cos(a) * x - np.sin(a) * y, np.sin(a) * x + np.cos(a) * y, w[k][..., 2]], -1
+        )
+    assert np.allclose(W.hip_frame(turned)["prefix"], h["prefix"], atol=1e-5)
 
 
 def test_mlx_player_transformer_matches_pytorch(tmp_path):

@@ -143,6 +143,28 @@ def mirror(w: dict) -> dict:
     return out
 
 
+def hip_frame(w: dict) -> dict:
+    """Every frame seen from its OWN hips: pelvis at the origin, hips facing +x, z up.
+
+    Apple's 3D body pose (Vision, in the Mac app) reports each frame this way: joints around the
+    hips, turned so the hips always face the same direction, with no court position. The app's
+    model is trained on exactly this view of the mocap (train, val and test alike), so it learns
+    body SHAPE relative to the hips; turning of the whole body and travel are not in its input.
+    """
+    out = dict(w)
+    for k in ("prefix", "future"):
+        p = w[k] - w[k][..., J["pelvis"] : J["pelvis"] + 1, :]
+        h = p[..., J["r_hip"], :] - p[..., J["l_hip"], :]
+        yaw = np.arctan2(
+            h[..., 0], -h[..., 1]
+        )  # heading of (0, 0, 1) × hips, as canonical_transform
+        c, s = np.cos(-yaw)[..., None], np.sin(-yaw)[..., None]
+        out[k] = np.stack(
+            [c * p[..., 0] - s * p[..., 1], s * p[..., 0] + c * p[..., 1], p[..., 2]], axis=-1
+        ).astype(w[k].dtype)
+    return out
+
+
 def concat(a: dict, b: dict) -> dict:
     return {k: np.concatenate([a[k], b[k]]) if np.ndim(a[k]) else a[k] for k in a}
 

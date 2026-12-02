@@ -58,7 +58,36 @@ All three networks beat the simple guesses. They score within a few millimetres 
 
 **Fig. 2. A held-out forehand.** The example is the first test forehand in file order, cut nearest 5.0 seconds. At 0.5 seconds the measured arm swings outward while the forecast keeps it near the body. A model that gives one answer cannot know when the next swing starts, so it drifts toward an average pose. [Print figure](figures/player-motion/heldout-forehand.pdf)
 
-The run folder adds per-joint, per-stroke and per-player errors, training curves, a two-view storyboard and a PDF report. Predicted bone lengths drift by about 3 cm at one second because nothing tells the network that bones are rigid. Lab strokes repeated in a series are more regular than match play. Match footage gives estimated 2D poses, so the model would need retraining on detected poses with the ball as an extra input. [Reader and units](../src/rogernet/motion/mocap.py) · [Networks](../src/rogernet/motion/nets.py) · [Scoring](../src/rogernet/motion/evaluate.py)
+The run folder adds per-joint, per-stroke and per-player errors, training curves, a two-view storyboard and a PDF report. Predicted bone lengths drift by about 3 cm at one second because nothing tells the network that bones are rigid. Lab strokes repeated in a series are more regular than match play. The Mac app runs a version of this model on match video, described next. [Reader and units](../src/rogernet/motion/mocap.py) · [Networks](../src/rogernet/motion/nets.py) · [Scoring](../src/rogernet/motion/evaluate.py)
+
+### Run it on a match in the Mac app
+
+```bash
+.venv/bin/python -m rogernet motion train configs/motion_mocap_app.yaml --seed 0
+.venv/bin/python -m rogernet.motion.export_coreml runs/motion_mocap_app/latest macos/RogerNet/Models
+.venv/bin/python scripts/build_macos.py --samples macos/RogerNet/MatchSample
+```
+
+In RogerNet Studio, pause a rally and choose **Playback → Forecast Player Body** (Shift-Command-B). Pick the near or far player and select **Forecast from This Frame**. The app cuts a square around the player's tracked feet in each video frame of the last second. Apple Vision then estimates the player's 17 joints in 3D, and the network predicts the next second. Only after the forecast is saved can **Compare with the Next Second** read the frames that follow.
+
+Vision reports every pose around the hips, turned so that the hips always face the same way, and it cannot tell where the player stands on the court. The app therefore uses its own model, trained on the same motion capture in that form: each frame has the pelvis at the centre and the hips facing forward. It learns how the limbs and trunk move relative to the hips. It does not see the whole body turn or travel. A test checks that this preparation gives the same answer however the body was turned.
+
+| Method, hip-centred poses, 16 people never seen in training | 0.2 s ahead | 0.5 s ahead | 1.0 s ahead |
+| :--- | ---: | ---: | ---: |
+| Joint-token transformer (the app's model) | **51 mm** | **92 mm** | **109 mm** |
+| Motion matching (5 nearest past examples) | 62 mm | 112 mm | 136 mm |
+| Zero velocity (body freezes) | 75 mm | 134 mm | 160 mm |
+
+The app ships the weights from the first of the four training rounds. That choice was written in the config before training. Its four held-out players score 48, 90 and 108 mm. The Core ML copy matches PyTorch to within a micrometre. On three held-out windows, the Swift code that prepares the input and reads the answer stays within 0.03 mm of Python.
+
+On the two public match clips, the foot track placed a crop on 759 of the 1,080 decoded frames, and Vision found the player in 749 of them. The other 321 frames had no reviewed foot position for that player: the Djokovic clip marks only the near player, and the Viña clip has gaps for the near player. Cutoffs every half second gave 23 complete seconds of history. Each forecast was scored against Vision's own reading of the next second, and so was the guess that the body stays as it was at the cutoff:
+
+| Public clips, 21–22 forecasts | 0.2 s ahead | 0.5 s ahead | 1.0 s ahead |
+| :--- | ---: | ---: | ---: |
+| Forecast | 134 mm | 144 mm | 141 mm |
+| Body stays as it was | 140 mm | 145 mm | 159 mm |
+
+The forecast is clearly closer only at one second. A frozen body already misses by 140 mm at 0.2 seconds, against 75 mm on motion capture. Vision reads each frame on its own, so its joints jump by several centimetres from frame to frame. That noise sets a floor under both rows. The app averages each joint over neighbouring frames, with a 0.04 s Gaussian, before the network reads velocities. This setting was added after a first run on these same clips, where the forecast lost at 0.2 seconds (160 against 145 mm). It is the only setting tried, but the clips are not an untouched test set. Two clips and 21 forecasts are too few to rank methods. Vision also scales every body to a standard 1.8 m height, and its head points differ from the mocap markers. Two checks support the axis conversion: Vision's left hip landed on the player's left in all 749 poses, and the knees bent forwards in 746. [Swift forecaster](../macos/RogerNet/RogerNet/Inference/BodyForecaster.swift) · [Vision reader](../macos/RogerNet/RogerNet/Inference/BodyPoseScanner.swift) · [App check](../macos/RogerNet/Tests/CheckBodyForecast.swift) · [Export](../src/rogernet/motion/export_coreml.py)
 
 ## Read a real match frame
 

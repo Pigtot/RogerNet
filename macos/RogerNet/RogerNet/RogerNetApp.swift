@@ -199,8 +199,14 @@ struct RogerNetApp: App {
                     .keyboardShortcut("k", modifiers: [.command, .shift]).disabled(studio.availableMethods.count < 2)
                 Button(studio.frozen == nil ? "Hold Forecast" : "Resume Live Forecasts") { studio.hold() }
                     .keyboardShortcut("h", modifiers: [.shift, .command]).disabled(studio.point == nil)
+                Divider()
+                BodyForecastMenuItem()
             }
         }
+        Window("Body Forecast", id: "body-forecast") {
+            BodyForecastView(studio: studio)
+        }
+        .defaultSize(width: 780, height: 440)
     }
 }
 

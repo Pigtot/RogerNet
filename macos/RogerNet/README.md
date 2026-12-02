@@ -64,3 +64,16 @@ xcrun swiftc -D ROGERNET_UI_BENCHMARK -swift-version 5 -O \
   macos/RogerNet/Tests/CheckPublicSamples.swift -o build/check-public-samples
 build/check-public-samples build/Public/RogerNet.app
 ```
+
+## Forecast a player's body
+
+Pause a rally, then choose **Playback → Forecast Player Body** (Shift-Command-B). Apple Vision reads the chosen player's last second in 3D, and a transformer trained on laboratory motion capture predicts the next second of all 17 joints. **Compare with the Next Second** reads the following frames only after the forecast is saved. The body model is optional: the release models above do not include it, and the Xcode project builds without it. Export it, then build with the script. [Training, scores and limits](../../docs/motion-and-replay.md#run-it-on-a-match-in-the-mac-app)
+
+```sh
+.venv/bin/python -m rogernet motion train configs/motion_mocap_app.yaml --seed 0
+.venv/bin/python -m rogernet.motion.export_coreml runs/motion_mocap_app/latest macos/RogerNet/Models
+.venv/bin/python scripts/build_macos.py --samples macos/RogerNet/MatchSample
+cd macos/RogerNet && xcrun swiftc -D ROGERNET_UI_BENCHMARK -swift-version 5 -O \
+  RogerNet/*.swift RogerNet/Inference/*.swift Tests/CheckBodyForecast.swift -o ../../build/check-body-forecast && \
+  ../../build/check-body-forecast ../../build/Public/RogerNet.app Tests/BodyForecastFixture.json
+```

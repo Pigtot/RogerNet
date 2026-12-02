@@ -59,8 +59,11 @@ def build(samples):
         shutil.copyfile(PROJECT / "ThirdPartyNotices.txt", resources / "ThirdPartyNotices.txt")
         cache = BUILD / "model-cache"
         cache.mkdir(exist_ok=True)
-        for stem in ["LongForecast", "GRUForecast", "PINNForecast", "HalfSecondForecast"]:
+        body = ["BodyForecast"]  # optional: python -m rogernet.motion.export_coreml writes it
+        for stem in ["LongForecast", "GRUForecast", "PINNForecast", "HalfSecondForecast"] + body:
             package = PROJECT / "Models" / (stem + ".mlpackage")
+            if stem in body and not (package / "Manifest.json").is_file():
+                continue
             if not (package / "Manifest.json").is_file():
                 raise FileNotFoundError(
                     f"Missing {package.name}. See macos/RogerNet/README.md for the model archive."

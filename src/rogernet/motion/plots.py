@@ -227,7 +227,7 @@ def fig_strokes(run: Path, hs: str = "@0.5"):
     met = json.loads((run / "metrics.json").read_text())["metrics"]
     fig, axes = plt.subplots(1, 2, figsize=(14, 5.6), gridspec_kw={"width_ratios": [1, 1.3]})
     fig.subplots_adjust(left=0.06, right=0.985, top=0.78, bottom=0.24, wspace=0.18)
-    strokes = list(met["player transformer"]["per_stroke_mm"])
+    strokes = list(met["zero velocity"]["per_stroke_mm"])  # every run has the baselines
     x = np.arange(len(strokes))
     meths = [
         m
@@ -256,7 +256,7 @@ def fig_strokes(run: Path, hs: str = "@0.5"):
     axes[0].set_ylabel(f"body-shape error at {hs[1:]} s (mm)")
     axes[0].grid(alpha=0.25, axis="y")
     axes[0].set_title("by stroke type", fontsize=10)
-    players = sorted(met["player transformer"]["per_player_mm"])
+    players = sorted(met["zero velocity"]["per_player_mm"])
     for i, m in enumerate(meths):
         c, _, mk = M[m]
         axes[1].scatter(

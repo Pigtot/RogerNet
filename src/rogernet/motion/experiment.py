@@ -163,6 +163,8 @@ def run(config_path: str, seed: int | None = None, quick: bool = False) -> Path:
     for f, fold in enumerate(folds):
         ws = {s: W.make_windows(takes, fold[s], spec) for s in ("train", "val", "test")}
         skipped += int(sum(int(w["skipped_glitch_windows"]) for w in ws.values()))
+        if cfg.get("hip_frame"):  # every frame seen from its own hips (the Mac app's view)
+            ws = {s: W.hip_frame(w) for s, w in ws.items()}
         if cfg.get("augment_mirror"):  # TRAINING windows only (declared ablation)
             ws["train"] = W.concat(ws["train"], W.mirror(ws["train"]))
         data = {

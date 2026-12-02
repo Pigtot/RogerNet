@@ -31,6 +31,18 @@
 			isa = PBXBuildFile;
 			fileRef = 011E4E1D79E40AC57A00E372 /* PlayerMotion.swift */;
 		};
+		B0D1F0C2A5E1400000000001 /* BodyForecaster.swift in Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = B0D1F0C2A5E1400000000002 /* BodyForecaster.swift */;
+		};
+		B0D1F0C2A5E1400000000003 /* BodyPoseScanner.swift in Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = B0D1F0C2A5E1400000000004 /* BodyPoseScanner.swift */;
+		};
+		B0D1F0C2A5E1400000000005 /* BodyForecastView.swift in Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = B0D1F0C2A5E1400000000006 /* BodyForecastView.swift */;
+		};
 		279F2BDB81DE365EEFC4CF89 /* PlayerMotionScanner.swift in Sources */ = {
 			isa = PBXBuildFile;
 			fileRef = 19B15E8EF25E6B1B98DC765E /* PlayerMotionScanner.swift */;
@@ -124,6 +136,24 @@
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.swift;
 			path = "PlayerMotion.swift";
+			sourceTree = "<group>";
+		};
+		B0D1F0C2A5E1400000000002 /* BodyForecaster.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "BodyForecaster.swift";
+			sourceTree = "<group>";
+		};
+		B0D1F0C2A5E1400000000004 /* BodyPoseScanner.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "BodyPoseScanner.swift";
+			sourceTree = "<group>";
+		};
+		B0D1F0C2A5E1400000000006 /* BodyForecastView.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "BodyForecastView.swift";
 			sourceTree = "<group>";
 		};
 		19B15E8EF25E6B1B98DC765E /* PlayerMotionScanner.swift */ = {
@@ -251,6 +281,8 @@
 				011E4E1D79E40AC57A00E372 /* PlayerMotion.swift */,
 				19B15E8EF25E6B1B98DC765E /* PlayerMotionScanner.swift */,
 				174B169D7E9D9327D05E9319 /* VisionBallScanner.swift */,
+				B0D1F0C2A5E1400000000002 /* BodyForecaster.swift */,
+				B0D1F0C2A5E1400000000004 /* BodyPoseScanner.swift */,
 			);
 			path = "Inference";
 			sourceTree = "<group>";
@@ -265,6 +297,7 @@
 				A6E82A27EE35D5C28119DB99 /* RogerNetApp.swift */,
 				43162620D3FE56A05B085D1F /* Studio.swift */,
 				4A35503766C00D1A63675E85 /* FrameStepper.swift */,
+				B0D1F0C2A5E1400000000006 /* BodyForecastView.swift */,
 				C37F78C0E8C10F6847A4CCC5 /* Inference */,
 				CD8903933AFF29868E1CBFC0 /* Assets.xcassets */,
 			);
@@ -400,6 +433,9 @@
 				1D21E3D9AB42961B8E035D7B /* RogerNetApp.swift in Sources */,
 				1418B82CFE4CA11740ED4B5F /* Studio.swift in Sources */,
 				14ECC6B96B3B6665AB56C0A1 /* FrameStepper.swift in Sources */,
+				B0D1F0C2A5E1400000000005 /* BodyForecastView.swift in Sources */,
+				B0D1F0C2A5E1400000000003 /* BodyPoseScanner.swift in Sources */,
+				B0D1F0C2A5E1400000000001 /* BodyForecaster.swift in Sources */,
 				417BB524FB3E568ACE2A2D67 /* LongForecast.mlpackage in Sources */,
 				0DF65755911A32F440ED38A1 /* GRUForecast.mlpackage in Sources */,
 				34A654728520360FAC5BAA19 /* PINNForecast.mlpackage in Sources */,
