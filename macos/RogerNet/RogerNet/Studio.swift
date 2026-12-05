@@ -82,6 +82,8 @@ final class Studio: ObservableObject {
     var modelName: String { method.rawValue }
     private var stillTask: Task<Void, Never>?
     private var motionRows: [PlayerPair] = []
+    /// Player feet known so far (loaded or detected), for the Body Forecast window.
+    var playerRows: [PlayerPair] { motionRows }
     private var models: [BallMethod: BallForecaster] = [:]
     @Published private(set) var frozen: HeldForecast? {
         didSet { scoringReview = nil }

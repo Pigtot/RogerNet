@@ -112,6 +112,10 @@ src/rogernet/        # importable package — all reusable code lives here
   training/train_mlx.py  # MLX twin of train.py: same logs/checkpoint rules, compiled step, async GPU work
   evaluation/        # distance errors, group bootstrap intervals and paired network comparisons
   teaching/two_knob.py  # physics-informed REGRESSION (speed, Cd): loss surface + identifiability
+  motion/            # player transformer: Tennis-MoCap BVH reader (bvh.py, mocap.py), people-held-out
+                     # windows, frame-/joint-token transformers (MLX + PyTorch twins), GRU, baselines,
+                     # evaluation and figures (`python -m rogernet motion train`); export_coreml.py
+                     # ships the hip-frame model to the Mac app (macos/RogerNet: Body Forecast window)
   experiments/m1_synthetic.py  # Phase 1 end-to-end runner
   accel.py           # accelerator benchmark: PyTorch CPU/MPS, MLX GPU, Core ML (incl. Neural Engine compute plan)
 scripts/live_preview.swift # native macOS viewer for the training PNG

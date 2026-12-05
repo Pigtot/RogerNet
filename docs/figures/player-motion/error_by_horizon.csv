@@ -1,0 +1,301 @@
+method,t_s,body_shape_mm,global_mm,root_mm
+zero velocity,0.02,9.45,12.79,8.77
+zero velocity,0.04,18.74,25.45,17.47
+zero velocity,0.06,27.85,37.90,26.07
+zero velocity,0.08,36.68,50.08,34.50
+zero velocity,0.10,45.22,61.94,42.72
+zero velocity,0.12,53.43,73.44,50.73
+zero velocity,0.14,61.32,84.57,58.50
+zero velocity,0.16,68.88,95.32,66.03
+zero velocity,0.18,76.12,105.70,73.31
+zero velocity,0.20,83.05,115.72,80.36
+zero velocity,0.22,89.68,125.39,87.20
+zero velocity,0.24,96.02,134.71,93.82
+zero velocity,0.26,102.06,143.71,100.26
+zero velocity,0.28,107.83,152.42,106.53
+zero velocity,0.30,113.33,160.84,112.66
+zero velocity,0.32,118.57,169.01,118.67
+zero velocity,0.34,123.57,176.94,124.58
+zero velocity,0.36,128.32,184.64,130.40
+zero velocity,0.38,132.84,192.11,136.11
+zero velocity,0.40,137.14,199.37,141.73
+zero velocity,0.42,141.22,206.41,147.26
+zero velocity,0.44,145.11,213.23,152.67
+zero velocity,0.46,148.79,219.84,157.97
+zero velocity,0.48,152.27,226.24,163.16
+zero velocity,0.50,155.57,232.43,168.23
+zero velocity,0.52,158.69,238.42,173.18
+zero velocity,0.54,161.64,244.21,178.01
+zero velocity,0.56,164.44,249.80,182.71
+zero velocity,0.58,167.08,255.20,187.30
+zero velocity,0.60,169.58,260.42,191.77
+zero velocity,0.62,171.92,265.47,196.14
+zero velocity,0.64,174.14,270.34,200.39
+zero velocity,0.66,176.24,275.06,204.53
+zero velocity,0.68,178.22,279.61,208.56
+zero velocity,0.70,180.06,284.02,212.49
+zero velocity,0.72,181.80,288.27,216.32
+zero velocity,0.74,183.42,292.37,220.04
+zero velocity,0.76,184.94,296.31,223.65
+zero velocity,0.78,186.37,300.11,227.14
+zero velocity,0.80,187.68,303.76,230.52
+zero velocity,0.82,188.90,307.26,233.80
+zero velocity,0.84,190.02,310.62,236.97
+zero velocity,0.86,191.04,313.83,240.03
+zero velocity,0.88,191.98,316.90,242.98
+zero velocity,0.90,192.82,319.83,245.82
+zero velocity,0.92,193.57,322.62,248.57
+zero velocity,0.94,194.23,325.27,251.20
+zero velocity,0.96,194.80,327.81,253.75
+zero velocity,0.98,195.30,330.20,256.19
+zero velocity,1.00,195.70,332.46,258.53
+constant velocity,0.02,5.31,6.31,3.86
+constant velocity,0.04,11.90,14.24,8.76
+constant velocity,0.06,19.58,23.58,14.57
+constant velocity,0.08,28.13,34.09,21.14
+constant velocity,0.10,37.37,45.55,28.32
+constant velocity,0.12,47.17,57.78,35.99
+constant velocity,0.14,57.41,70.63,44.02
+constant velocity,0.16,68.00,83.96,52.33
+constant velocity,0.18,78.89,97.67,60.83
+constant velocity,0.20,90.03,111.67,69.45
+constant velocity,0.22,101.35,125.88,78.14
+constant velocity,0.24,112.82,140.23,86.85
+constant velocity,0.26,124.38,154.67,95.58
+constant velocity,0.28,136.02,169.20,104.31
+constant velocity,0.30,147.69,183.79,113.06
+constant velocity,0.32,159.39,198.43,121.86
+constant velocity,0.34,171.10,213.15,130.74
+constant velocity,0.36,182.79,227.93,139.72
+constant velocity,0.38,194.47,242.78,148.81
+constant velocity,0.40,206.11,257.70,158.03
+constant velocity,0.42,217.70,272.67,167.38
+constant velocity,0.44,229.24,287.68,176.86
+constant velocity,0.46,240.70,302.72,186.45
+constant velocity,0.48,252.09,317.75,196.13
+constant velocity,0.50,263.39,332.77,205.89
+constant velocity,0.52,274.60,347.77,215.73
+constant velocity,0.54,285.73,362.74,225.63
+constant velocity,0.56,296.75,377.68,235.57
+constant velocity,0.58,307.69,392.57,245.57
+constant velocity,0.60,318.53,407.42,255.61
+constant velocity,0.62,329.29,422.22,265.69
+constant velocity,0.64,339.97,436.99,275.81
+constant velocity,0.66,350.57,451.73,285.96
+constant velocity,0.68,361.11,466.45,296.16
+constant velocity,0.70,371.57,481.14,306.40
+constant velocity,0.72,381.97,495.82,316.68
+constant velocity,0.74,392.32,510.49,326.99
+constant velocity,0.76,402.61,525.14,337.34
+constant velocity,0.78,412.84,539.77,347.70
+constant velocity,0.80,423.02,554.38,358.08
+constant velocity,0.82,433.14,568.97,368.47
+constant velocity,0.84,443.22,583.52,378.85
+constant velocity,0.86,453.25,598.04,389.22
+constant velocity,0.88,463.24,612.51,399.57
+constant velocity,0.90,473.18,626.94,409.90
+constant velocity,0.92,483.06,641.32,420.20
+constant velocity,0.94,492.92,655.65,430.47
+constant velocity,0.96,502.73,669.97,440.75
+constant velocity,0.98,512.49,684.21,450.98
+constant velocity,1.00,522.21,698.40,461.17
+motion matching (5 nearest),0.02,7.34,8.91,5.96
+motion matching (5 nearest),0.04,14.67,17.92,12.08
+motion matching (5 nearest),0.06,21.91,26.98,18.31
+motion matching (5 nearest),0.08,29.00,36.00,24.60
+motion matching (5 nearest),0.10,35.89,44.90,30.89
+motion matching (5 nearest),0.12,42.54,53.64,37.14
+motion matching (5 nearest),0.14,48.95,62.19,43.30
+motion matching (5 nearest),0.16,55.10,70.53,49.37
+motion matching (5 nearest),0.18,61.01,78.65,55.32
+motion matching (5 nearest),0.20,66.67,86.56,61.17
+motion matching (5 nearest),0.22,72.09,94.28,66.93
+motion matching (5 nearest),0.24,77.27,101.81,72.63
+motion matching (5 nearest),0.26,82.22,109.18,78.27
+motion matching (5 nearest),0.28,86.94,116.41,83.88
+motion matching (5 nearest),0.30,91.44,123.51,89.46
+motion matching (5 nearest),0.32,95.73,130.49,95.05
+motion matching (5 nearest),0.34,99.83,137.36,100.63
+motion matching (5 nearest),0.36,103.73,144.14,106.23
+motion matching (5 nearest),0.38,107.45,150.83,111.83
+motion matching (5 nearest),0.40,110.99,157.45,117.44
+motion matching (5 nearest),0.42,114.37,163.96,123.05
+motion matching (5 nearest),0.44,117.60,170.39,128.63
+motion matching (5 nearest),0.46,120.66,176.72,134.20
+motion matching (5 nearest),0.48,123.57,182.93,139.73
+motion matching (5 nearest),0.50,126.34,189.05,145.21
+motion matching (5 nearest),0.52,128.96,195.05,150.64
+motion matching (5 nearest),0.54,131.45,200.93,156.01
+motion matching (5 nearest),0.56,133.80,206.70,161.32
+motion matching (5 nearest),0.58,136.03,212.36,166.57
+motion matching (5 nearest),0.60,138.13,217.92,171.76
+motion matching (5 nearest),0.62,140.10,223.35,176.89
+motion matching (5 nearest),0.64,141.96,228.67,181.94
+motion matching (5 nearest),0.66,143.71,233.88,186.91
+motion matching (5 nearest),0.68,145.36,238.98,191.80
+motion matching (5 nearest),0.70,146.91,243.98,196.62
+motion matching (5 nearest),0.72,148.35,248.85,201.34
+motion matching (5 nearest),0.74,149.71,253.61,205.97
+motion matching (5 nearest),0.76,150.97,258.25,210.49
+motion matching (5 nearest),0.78,152.16,262.78,214.90
+motion matching (5 nearest),0.80,153.28,267.20,219.20
+motion matching (5 nearest),0.82,154.31,271.50,223.39
+motion matching (5 nearest),0.84,155.30,275.70,227.47
+motion matching (5 nearest),0.86,156.22,279.79,231.45
+motion matching (5 nearest),0.88,157.10,283.79,235.32
+motion matching (5 nearest),0.90,157.94,287.70,239.11
+motion matching (5 nearest),0.92,158.72,291.50,242.79
+motion matching (5 nearest),0.94,159.47,295.22,246.37
+motion matching (5 nearest),0.96,160.20,298.85,249.87
+motion matching (5 nearest),0.98,160.89,302.38,253.26
+motion matching (5 nearest),1.00,161.56,305.83,256.56
+player transformer,0.02,11.23,10.26,7.20
+player transformer,0.04,16.98,16.66,11.31
+player transformer,0.06,22.46,23.38,14.75
+player transformer,0.08,28.50,30.36,19.09
+player transformer,0.10,34.19,37.09,23.33
+player transformer,0.12,39.83,43.66,27.50
+player transformer,0.14,45.00,49.86,31.01
+player transformer,0.16,49.68,55.71,34.12
+player transformer,0.18,54.68,61.53,38.01
+player transformer,0.20,59.12,66.98,41.19
+player transformer,0.22,63.25,72.09,44.61
+player transformer,0.24,67.51,77.22,47.84
+player transformer,0.26,71.40,82.17,51.10
+player transformer,0.28,75.18,87.19,54.38
+player transformer,0.30,78.57,91.94,57.29
+player transformer,0.32,82.25,96.80,61.37
+player transformer,0.34,85.39,101.51,64.38
+player transformer,0.36,88.38,106.11,67.93
+player transformer,0.38,91.38,110.87,71.54
+player transformer,0.40,94.21,115.50,75.42
+player transformer,0.42,96.93,120.20,79.05
+player transformer,0.44,99.72,124.92,83.35
+player transformer,0.46,102.21,129.60,87.50
+player transformer,0.48,104.48,134.21,91.50
+player transformer,0.50,106.75,138.91,95.81
+player transformer,0.52,108.73,143.39,99.98
+player transformer,0.54,110.84,148.05,104.41
+player transformer,0.56,112.78,152.69,108.95
+player transformer,0.58,114.47,157.29,113.05
+player transformer,0.60,116.53,161.78,117.53
+player transformer,0.62,117.99,166.35,121.94
+player transformer,0.64,119.44,170.69,126.16
+player transformer,0.66,121.03,175.22,130.68
+player transformer,0.68,122.39,179.54,134.87
+player transformer,0.70,123.70,183.94,139.69
+player transformer,0.72,124.85,188.19,143.89
+player transformer,0.74,126.08,192.65,148.31
+player transformer,0.76,127.12,196.72,152.23
+player transformer,0.78,128.53,201.02,157.12
+player transformer,0.80,129.46,205.10,161.03
+player transformer,0.82,130.45,209.24,165.48
+player transformer,0.84,131.22,213.21,169.15
+player transformer,0.86,131.99,217.21,173.50
+player transformer,0.88,132.90,221.10,177.45
+player transformer,0.90,133.76,224.92,181.31
+player transformer,0.92,134.52,228.69,185.35
+player transformer,0.94,135.15,232.47,188.91
+player transformer,0.96,136.03,236.10,192.59
+player transformer,0.98,136.68,239.73,196.40
+player transformer,1.00,137.36,243.28,200.14
+joint-token transformer,0.02,5.96,7.35,5.47
+joint-token transformer,0.04,11.11,13.89,10.52
+joint-token transformer,0.06,16.47,19.91,14.14
+joint-token transformer,0.08,22.03,26.25,18.21
+joint-token transformer,0.10,27.53,32.58,22.13
+joint-token transformer,0.12,33.07,38.92,26.02
+joint-token transformer,0.14,38.46,45.21,29.96
+joint-token transformer,0.16,43.68,51.11,33.54
+joint-token transformer,0.18,48.83,57.38,37.55
+joint-token transformer,0.20,53.71,62.92,40.99
+joint-token transformer,0.22,58.29,68.47,44.24
+joint-token transformer,0.24,62.78,73.93,47.67
+joint-token transformer,0.26,67.13,79.44,51.50
+joint-token transformer,0.28,71.10,84.70,55.14
+joint-token transformer,0.30,74.97,89.88,58.55
+joint-token transformer,0.32,78.56,94.93,61.97
+joint-token transformer,0.34,82.05,100.03,65.86
+joint-token transformer,0.36,85.40,105.17,69.88
+joint-token transformer,0.38,88.54,109.97,73.61
+joint-token transformer,0.40,91.51,115.04,77.94
+joint-token transformer,0.42,94.32,119.86,81.98
+joint-token transformer,0.44,96.96,124.76,86.09
+joint-token transformer,0.46,99.61,129.92,90.65
+joint-token transformer,0.48,101.98,134.59,94.82
+joint-token transformer,0.50,104.32,139.46,99.26
+joint-token transformer,0.52,106.40,144.28,103.60
+joint-token transformer,0.54,108.41,149.09,108.08
+joint-token transformer,0.56,110.38,153.79,112.64
+joint-token transformer,0.58,112.08,158.75,117.47
+joint-token transformer,0.60,113.89,163.35,121.71
+joint-token transformer,0.62,115.51,168.11,126.44
+joint-token transformer,0.64,117.20,172.55,130.58
+joint-token transformer,0.66,118.50,177.16,135.16
+joint-token transformer,0.68,119.89,181.76,139.79
+joint-token transformer,0.70,121.27,186.28,144.22
+joint-token transformer,0.72,122.45,190.54,148.50
+joint-token transformer,0.74,123.60,194.98,152.78
+joint-token transformer,0.76,124.80,199.41,157.41
+joint-token transformer,0.78,125.87,203.72,161.56
+joint-token transformer,0.80,126.87,207.62,165.54
+joint-token transformer,0.82,127.86,211.89,169.68
+joint-token transformer,0.84,128.91,215.87,173.65
+joint-token transformer,0.86,129.74,219.81,177.67
+joint-token transformer,0.88,130.53,223.67,181.53
+joint-token transformer,0.90,131.34,227.61,185.51
+joint-token transformer,0.92,132.26,231.45,189.50
+joint-token transformer,0.94,132.98,234.99,192.96
+joint-token transformer,0.96,133.78,238.63,196.75
+joint-token transformer,0.98,134.48,242.07,200.38
+joint-token transformer,1.00,135.21,245.46,203.45
+GRU,0.02,7.34,7.56,4.43
+GRU,0.04,14.28,14.90,8.83
+GRU,0.06,20.92,22.27,13.04
+GRU,0.08,27.43,29.60,17.38
+GRU,0.10,33.66,36.70,21.67
+GRU,0.12,39.58,43.52,25.74
+GRU,0.14,45.19,50.06,29.49
+GRU,0.16,50.57,56.26,33.12
+GRU,0.18,55.61,62.25,36.59
+GRU,0.20,60.37,67.88,40.03
+GRU,0.22,65.00,73.43,43.24
+GRU,0.24,69.16,78.70,46.37
+GRU,0.26,73.31,83.88,49.63
+GRU,0.28,77.15,88.97,53.05
+GRU,0.30,80.86,93.95,56.48
+GRU,0.32,84.48,98.95,60.09
+GRU,0.34,87.67,103.70,63.68
+GRU,0.36,90.84,108.59,67.47
+GRU,0.38,93.72,113.28,71.27
+GRU,0.40,96.71,118.07,75.52
+GRU,0.42,99.19,122.78,79.36
+GRU,0.44,101.85,127.53,83.85
+GRU,0.46,104.20,132.27,87.99
+GRU,0.48,106.39,137.00,92.29
+GRU,0.50,108.64,141.72,96.91
+GRU,0.52,110.71,146.42,101.40
+GRU,0.54,112.59,151.13,105.83
+GRU,0.56,114.53,155.87,110.54
+GRU,0.58,116.18,160.51,115.29
+GRU,0.60,117.94,165.20,119.92
+GRU,0.62,119.54,169.84,124.62
+GRU,0.64,121.08,174.45,129.49
+GRU,0.66,122.40,178.95,133.85
+GRU,0.68,123.77,183.51,138.60
+GRU,0.70,125.19,188.02,143.23
+GRU,0.72,126.25,192.36,147.69
+GRU,0.74,127.44,196.78,152.18
+GRU,0.76,128.61,201.05,156.57
+GRU,0.78,129.59,205.35,161.23
+GRU,0.80,130.59,209.52,165.60
+GRU,0.82,131.47,213.59,169.78
+GRU,0.84,132.50,217.70,173.99
+GRU,0.86,133.18,221.60,178.00
+GRU,0.88,134.06,225.57,182.02
+GRU,0.90,134.88,229.39,185.93
+GRU,0.92,135.55,233.16,189.75
+GRU,0.94,136.24,236.90,193.61
+GRU,0.96,136.86,240.45,197.22
+GRU,0.98,137.51,244.02,200.92
+GRU,1.00,138.17,247.41,204.52
