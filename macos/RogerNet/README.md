@@ -1,5 +1,7 @@
 # RogerNet Studio for Mac
 
+This branch contains the research viewer. The instructions for **Review scoring frame** below describe the [released viewer on main](https://github.com/Pigtot/RogerNet/tree/main/macos/RogerNet). The research viewer uses held trails and endpoint comparisons instead.
+
 Pause a point, choose **Compare models**, and play forward to see which ball forecast came closest. The sample build opens with Juan Mónaco and Carlos Berlocq on clay and includes a second point featuring Novak Djokovic. Both videos and all models run on the Mac.
 
 The included rallies use ball and foot positions reviewed frame by frame. In a separate test on the two movies alone, the automatic ball detector returned a position on **0 of 158 frames** where a reviewer had marked a visible ball. On your own movie, pause and use the pen to mark the ball over several frames, or import a matching track. [Playback and tracking measurements](Tests/Playback/)
@@ -62,6 +64,12 @@ xcodebuild archive -project macos/RogerNet/RogerNet.xcodeproj -scheme RogerNet \
   -archivePath build/RogerNet-1.1.1.xcarchive ARCHS=arm64 \
   CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=-
 ```
+
+### Optional local resources
+
+The download above supplies the four ball models. The command-line builder also includes joint forecasts if you supply `Models/PlayerPoseForecast.mlpackage` under `macos/RogerNet`. Without it, the viewer can still show player paths. The Xcode project builds with the four ball models.
+
+The separate `--local` build expects a private match catalog, court annotations and recordings. These stay outside Git. Use `--samples` with the licensed excerpts for the public demo.
 
 ## Verify the sample build
 

@@ -1,0 +1,33 @@
+RogerNet projected motion-capture pose model
+https://creativecommons.org/licenses/by-sa/3.0/
+
+RogerNet makes the separately distributed motion-capture version of
+PlayerPoseForecast.mlpackage available under the Creative Commons
+Attribution-ShareAlike 3.0 Unported license. You may copy, share and adapt
+the model, including commercially. When redistributing it, credit the
+creators, link the license, identify modifications and license adaptations
+under the same terms. Preserve the recipients' rights under that license.
+Full legal terms: https://creativecommons.org/licenses/by-sa/3.0/legalcode
+
+Training data: “A tennis action dataset: competitive performance of
+Caldas-Colombia tennis players” (Tennis-MoCap).
+https://github.com/jdpulgarin/Tennis-MoCap
+Source revision: 9af88bb4df4e78b22127719744fdca993ced2733
+License: Creative Commons Attribution-ShareAlike 3.0 Unported.
+
+The dataset is maintained by Juan Diego Pulgarin-Giraldo. Contributors
+are Sergio Garcia-Vega, Luis Gerardo Melo-Betancourt, Santiago
+Ramos-Bermudez, Andres Marino Alvarez-Meza and German Castellanos.
+The authors request citation of Pulgarin-Giraldo, Alvarez-Meza,
+Melo-Betancourt, Ramos-Bermudez and Castellanos-Dominguez (2017),
+“A Similarity Indicator for Differentiating Kinematic Performance
+Between Qualified Tennis Players.”
+https://doi.org/10.1007/978-3-319-52277-7_38
+
+RogerNet reconstructed marker trajectories relative to the players' feet,
+projected them into two camera views, added missing joints and observation
+noise in training, and trained a 2D joint-token transformer. The model
+predicts 15 joint positions from 0.5 to 3 seconds ahead. The public weights
+were trained exclusively with the motion-capture data. This file applies
+to the motion-capture model identified by its Core ML training_source
+and license metadata.

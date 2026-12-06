@@ -19,6 +19,7 @@ struct ClipRow: View {
                     Image(nsImage: thumbnail).resizable().scaledToFill()
                 } else { Image(systemName: "film").foregroundStyle(.secondary) }
             }.frame(width: 54, height: 36).clipShape(RoundedRectangle(cornerRadius: 5))
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
                 Text(clip.title).font(.subheadline.weight(.medium)).lineLimit(2)
                 if let track = clip.track {
@@ -26,7 +27,7 @@ struct ClipRow: View {
                         .font(.caption2).foregroundStyle(.secondary).monospacedDigit()
                 }
             }
-        }.padding(.vertical, 4)
+        }.padding(.vertical, 4).accessibilityElement(children: .combine)
         .task(id: clip.id) {
             let generator = AVAssetImageGenerator(asset: AVURLAsset(url: clip.url))
             generator.maximumSize = CGSize(width: 200, height: 115)
@@ -42,11 +43,63 @@ private struct TrailKey: View {
     let text: String
     let color: Color
     let tip: RibbonTip?
+    var role: ForecastRibbon.Role = .selectedBall
     var body: some View {
         HStack(spacing: 4) {
-            TrailSwatch(color: color, tip: tip)
+            TrailSwatch(color: color, tip: tip, role: role)
             Text(text)
         }
+    }
+}
+
+// Use the native radio group's own name and actions. The hosting view does not need a separate focusable label.
+struct BallViewPicker: View {
+    @ObservedObject var studio: Studio
+    var body: some View {
+        BallViewSegments(selection: Binding(get: { studio.ballView }, set: studio.setBallView),
+                         nextTitle: "Next " + StudioClock.lead(studio.lead) + " s")
+            .fixedSize()
+            .disabled(!studio.canChangeBallView)
+    }
+}
+
+private struct BallViewSegments: NSViewRepresentable {
+    @Binding var selection: BallView
+    let nextTitle: String
+    @Environment(\.isEnabled) private var enabled
+    private let explanation = "This shot follows the ball toward its first bounce. The time view shows the model’s successive ball positions across the rally."
+
+    final class Coordinator: NSObject {
+        var binding: Binding<BallView>
+        init(_ binding: Binding<BallView>) { self.binding = binding }
+        @objc func changed(_ sender: NSSegmentedControl) {
+            guard sender.isEnabled, (0..<2).contains(sender.selectedSegment) else { return }
+            binding.wrappedValue = sender.selectedSegment == 0 ? .shot : .rally
+            sender.selectedSegment = binding.wrappedValue == .shot ? 0 : 1
+        }
+    }
+    func makeCoordinator() -> Coordinator { Coordinator($selection) }
+    func makeNSView(context: Context) -> NSSegmentedControl {
+        let control = NSSegmentedControl(labels: ["This shot", nextTitle], trackingMode: .selectOne,
+                                         target: context.coordinator, action: #selector(Coordinator.changed(_:)))
+        control.controlSize = .regular
+        control.segmentStyle = .rounded
+        control.setContentHuggingPriority(.required, for: .horizontal)
+        // AppKit exposes the cell as AXRadioGroup. The control view itself is ignored.
+        control.cell?.setAccessibilityLabel("Ball view")
+        control.setAccessibilityLabel("Ball view")
+        control.setAccessibilityHelp(explanation)
+        control.toolTip = explanation
+        return control
+    }
+    func updateNSView(_ control: NSSegmentedControl, context: Context) {
+        context.coordinator.binding = $selection
+        if control.label(forSegment: 1) != nextTitle {
+            control.setLabel(nextTitle, forSegment: 1)
+            control.invalidateIntrinsicContentSize()
+        }
+        control.selectedSegment = selection == .shot ? 0 : 1
+        control.isEnabled = enabled
     }
 }
 
@@ -64,7 +117,7 @@ struct StudioView: View {
                             clip.track?.subtitle?.localizedCaseInsensitiveContains(studio.query) == true)
                     }
                     if !matches.isEmpty {
-                        Section(group) {
+                        Section {
                             ForEach(matches) { clip in
                                 ClipRow(clip: clip).tag(clip.id).contextMenu {
                                     if clip.origin == "Imported" {
@@ -72,11 +125,14 @@ struct StudioView: View {
                                     }
                                 }
                             }
+                        } header: {
+                            Text(group).accessibilityHeading(.h2)
                         }
                     }
                 }
             }
             .searchable(text: $studio.query, placement: .sidebar, prompt: "Find a match")
+            .accessibilityLabel("Movie library")
             .navigationSplitViewColumnWidth(min: 175, ideal: 220, max: 300)
             .navigationTitle("RogerNet")
         } detail: {
@@ -84,59 +140,104 @@ struct StudioView: View {
                 VStack(alignment: .leading, spacing: 16) {
                     if let clip = studio.clip {
                         PlayerView(studio: studio)
+                        if studio.showsMovieBall {
+                            HStack(spacing: 12) {
+                                BallViewPicker(studio: studio)
+                                if !studio.showInspector || studio.inspectorSubject == .players {
+                                    Text(studio.ballViewExplanation)
+                                        .font(.caption)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
+                            }
+                        }
                         HStack(spacing: 14) {
-                            if studio.showObservations {
-                                TrailKey(text: "Observed", color: BallMethod.transformer.trailColor, tip: nil)
+                            if studio.isCheckingPose {
+                                Label("Detected joint", systemImage: "circle.fill")
+                                Label("Forecast joint", systemImage: "circle")
                             }
-                            if !studio.comparingModels {
-                                TrailKey(text: studio.method.rawValue, color: studio.method.trailColor, tip: studio.method.trailTip)
+                            if studio.showsMovieBall && studio.showObservations {
+                                TrailKey(text: studio.usesRawBall ? "Tracked ball" : "Reviewed ball", color: trackedBallColor, tip: nil)
                             }
-                            if studio.showPlayers {
-                                TrailKey(text: "Near", color: PlayerTrailColor.near, tip: .circle)
-                                TrailKey(text: "Far", color: PlayerTrailColor.far, tip: .diamond)
+                            if studio.showsMovieBall, !studio.comparingModels, studio.showsTimedBallTrail, !studio.ballTrail.isEmpty {
+                                if studio.hasEarlyHalfPoint {
+                                    Label("Ball at +0.5 s", systemImage: "square")
+                                } else {
+                                    TrailKey(text: "Now → +\(StudioClock.lead(studio.lead)) s", color: studio.method.trailColor, tip: studio.method.trailTip)
+                                }
+                            } else if !studio.showsTimedBallTrail, !studio.isCheckingPose, !studio.comparingModels, let flight = studio.flight(for: studio.method) {
+                                TrailKey(text: flight.landing == nil ? "Short flight" : "First bounce", color: studio.method.trailColor, tip: .circle)
+                            }
+                            if !studio.isCheckingPose && !studio.isLaterBallFrame && (studio.showPlayers || studio.showPlayerPoses) {
+                                TrailKey(text: "Near player", color: PlayerTrailColor.near, tip: .circle, role: .player)
+                                TrailKey(text: "Far player", color: PlayerTrailColor.far, tip: .diamond, role: .player)
                             }
                             Spacer()
                             if studio.frozen != nil { Label("Held", systemImage: "pin.fill") }
-                        }.font(.caption).foregroundStyle(.secondary)
-                        if studio.comparingModels && !studio.showInspector {
+                        }.font(.callout.weight(.medium)).foregroundStyle(Color.primary)
+                        if let review = studio.reviewDescription {
+                            Text(review).font(.caption).fixedSize(horizontal: false, vertical: true)
+                        }
+                        if studio.showsMovieBall && studio.comparingModels && (!studio.showInspector || studio.inspectorSubject == .players) {
                             HStack(spacing: 14) {
                                 ForEach(studio.availableMethods, id: \.self) { kind in
-                                    TrailKey(text: kind.rawValue, color: kind.trailColor, tip: kind.trailTip)
+                                    TrailKey(text: kind.rawValue, color: kind.trailColor, tip: kind.trailTip, role: kind == studio.method ? .selectedBall : .comparison)
                                 }
-                            }.font(.caption).foregroundStyle(.secondary)
+                            }.font(.caption).foregroundStyle(Color.primary)
                         }
                         Transport(studio: studio)
-                        if studio.marking {
+                        if studio.placingPoint {
+                            Text("Enter percentages from the left and top (0–100). Press ⌘ Return to place the point, or click the video.")
+                                .font(.caption)
+                        }
+                        if studio.aligningCourt {
+                            Text([studio.courtAlignmentIssue, studio.courtAlignmentPrompt].compactMap { $0 }.joined(separator: " "))
+                                .font(.callout).foregroundStyle(Color.primary)
+                        } else if studio.markingBounce {
+                            Text("Step to the first bounce. Place the point where the ball touches the court.")
+                                .font(.callout)
+                        } else if studio.marking {
                             HStack {
-                                Text("Click the ball, advance, then mark it again.")
+                                Text(studio.pointStatus ?? "Place the ball, then advance to the next frame.")
                                 Spacer()
                                 Button("Advance 0.2 s") { studio.step(0.2) }
                             }.font(.caption)
+                        } else if let message = studio.pointStatus {
+                            Text(message).font(.caption)
                         } else if clip.track == nil {
-                            Text("Pause and click the pen to add a ball mark.")
-                                .font(.caption).foregroundStyle(.secondary)
+                            Text("Choose Mark Ball Positions to add a mark.")
+                                .font(.caption).foregroundStyle(Color.primary)
                         }
                     } else {
-                        ContentUnavailableView {
-                            Label("Open a tennis movie", systemImage: "play.rectangle")
-                        } actions: { Button("Open Movie…") { studio.importFiles() } }
+                        VStack(spacing: 14) {
+                            Image(systemName: "play.rectangle").font(.largeTitle).accessibilityHidden(true)
+                            Text("Open a tennis movie").font(.title2.weight(.semibold))
+                            Button("Open Movie…") { studio.importFiles() }
+                        }
+                        .foregroundStyle(Color(nsColor: .labelColor))
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                     }
                 }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
                     .padding(17)
                     .background(Color(nsColor: .windowBackgroundColor))
+                    .accessibilityElement(children: .contain)
+                    .accessibilityLabel("Match workspace")
             }
-            .inspector(isPresented: $studio.showInspector) {
+            .inspector(isPresented: Binding(get: { studio.showInspector && studio.clip != nil },
+                                            set: { if studio.clip != nil { studio.showInspector = $0 } })) {
                 ForecastInspector(studio: studio)
                     .inspectorColumnWidth(min: 195, ideal: 225, max: 310)
             }
             .navigationTitle(studio.clip?.title ?? "RogerNet")
             .navigationSubtitle(studio.clip?.track?.subtitle ?? "")
+            .toolbarBackground(Color(nsColor: .windowBackgroundColor), for: .windowToolbar)
+            .toolbarBackground(.visible, for: .windowToolbar)
             .toolbar {
                 ToolbarItemGroup(placement: .primaryAction) {
                     Button { studio.importFiles() } label: { Label("Open Movie", systemImage: "folder") }
                         .help("Open a movie and its optional ball track")
                     Button { studio.showInspector.toggle() } label: { Label("Forecast Inspector", systemImage: "sidebar.right") }
                         .help("Show or hide forecast inspector")
+                        .disabled(studio.clip == nil)
                 }
             }
         }
@@ -155,6 +256,12 @@ struct StudioView: View {
 
 private final class GuidePresentation: ObservableObject {
     @Published var isPresented = false
+}
+
+// Both destinations are public and open in the user's browser only when selected.
+private enum StudioHelp {
+    static let privacy = URL(string: "https://github.com/Pigtot/RogerNet/blob/main/macos/RogerNet/Privacy.md")!
+    static let support = URL(string: "https://github.com/Pigtot/RogerNet/blob/main/macos/RogerNet/store/support.md")!
 }
 
 #if !ROGERNET_UI_BENCHMARK
@@ -176,17 +283,36 @@ struct RogerNetApp: App {
                     .keyboardShortcut("o", modifiers: [.command, .shift])
                 Button("Save Ball Track…") { studio.saveTrack() }.keyboardShortcut("s")
                     .disabled(!studio.canSave)
-                Button("Open Forecast Model…") { studio.importModel() }
+                Button("Open Ball Model…") { studio.importModel() }
+                Button("Open Player Pose Model…") { studio.importModel(playerPose: true) }
             }
             SidebarCommands()
             CommandGroup(replacing: .help) {
                 Button("RogerNet Help") { guide.isPresented = true }.keyboardShortcut("?")
+                Divider()
+                Link("Privacy Policy", destination: StudioHelp.privacy)
+                Link("Contact Support", destination: StudioHelp.support)
             }
             CommandGroup(after: .sidebar) {
                 Button(studio.showInspector ? "Hide Inspector" : "Show Inspector") { studio.showInspector.toggle() }
                     .keyboardShortcut("i", modifiers: [.control, .command])
             }
             CommandMenu("Playback") {
+                Button(studio.marking ? "Stop Marking Ball Positions" : "Mark Ball Positions") { studio.toggleMarking() }
+                    .keyboardShortcut("m", modifiers: [.command, .shift]).disabled(!studio.ready || !studio.canMarkBall)
+                Button(studio.aligningCourt ? "Cancel Court Alignment" : "Align Court") {
+                    if studio.aligningCourt { studio.cancelCourtAlignment() } else { studio.startCourtAlignment() }
+                }.keyboardShortcut("l", modifiers: [.command, .shift]).disabled(!studio.ready)
+                Button("Follow Court to This Frame") { studio.previewCameraChange() }
+                    .disabled(!studio.canPreviewCameraChange || studio.courtFollowBusy)
+                Divider()
+                if studio.hasShotDemo {
+                    Button("Show Shot Demo") { studio.openShotDemo() }
+                    Button("Show First Bounce") { studio.openShotDemo(firstBounce: true) }
+                }
+                if studio.hasEarlyBallDemo {
+                    Button("Show Half-Second Demo") { studio.openEarlyBallDemo() }
+                }
                 Button(studio.isPlaying ? "Pause" : "Play") { studio.togglePlayback() }
                     .keyboardShortcut(.space, modifiers: [])
                 Button("Back One Second") { studio.step(-1) }.keyboardShortcut(.leftArrow, modifiers: [])
@@ -211,13 +337,19 @@ private struct MatchGuide: View {
         VStack(alignment: .leading, spacing: 16) {
             Text("Watching a rally").font(.title2.bold())
             Text("Open a movie or choose a point in the library. Space plays or pauses. The arrow keys move one second. The comma and period keys move one video frame.")
-            Text("Choose a ball model and a look-ahead in the inspector. Solid marks show the ball’s recent positions. A translucent trail connects the predicted positions. Its outlined tip marks the selected look-ahead. Cyan follows the near player and coral follows the far player.")
-            Text("Choose Hold forecast, then Review scoring frame to jump to the closest visible ball mark within 60 milliseconds of the target. The court shows the scored mark. The inspector gives its time and the distance each forecast missed, in image pixels. View exact target takes you to the requested time.")
-            Text("Turn on Compare models to see all three ball forecasts from the same frame.")
+            Text("Choose This shot to see where the ball might land. On an aligned court, an oval marks the estimated first bounce. Choose Next 3 s to see where the model expects the ball as the rally continues. The wide band changes from purple through teal to yellow as time advances. A return during those seconds can change the direction. The near player’s feet have a cyan trail and the far player’s have a coral trail.")
+            Text("In Playback, choose Mark Ball Positions or Align Court. Tab between X and Y, enter percentages from the left and top, then press Command-Return. You can also click the video. For alignment, use a steady frame and place the four service-line corners in the order shown. After a pan, pause and choose Follow Court to This Frame in Playback. Check the service boxes against the paint before accepting the preview.")
+            Text("Open Players to inspect both stick figures. Video shows detected joints using solid lines. Forecast shows dashed limbs when a pose model is installed. When both three-second forecasts start together, choose Check ball and players to see the original trail and figures on the later frame. You can also check each separately.")
+            Text("Choose Hold forecast, then View target frame to compare a prediction with the rally. A reviewed ball mark near the target gives an error in pixels. Automatically tracked dots are estimates. Camera movement can shift the scene under a held forecast.")
+            Text("Turn on Compare models to see three ball trails from the same frame. Hold them and view the target to see how far each prediction missed.")
+            Text("Turn off Use reviewed marks to track a library match from its video alone. A ring surrounds a fresh ball detection. Forecasts resume once the same moving object has been tracked for several frames.")
             Divider()
             Text("Privacy").font(.headline)
             Text("RogerNet processes video on this Mac. Your library keeps access to the files you open. Control-click an imported movie and choose Remove from Library to forget it. The original movie stays in Finder.")
-            Link("Read the full privacy policy", destination: URL(string: "https://github.com/Pigtot/RogerNet/blob/main/macos/RogerNet/Privacy.md")!)
+            HStack {
+                Link("Privacy Policy", destination: StudioHelp.privacy)
+                Link("Contact Support", destination: StudioHelp.support)
+            }
             DisclosureGroup("Model and footage credits") {
                 ScrollView {
                     Text(credits).font(.caption).textSelection(.enabled)
@@ -231,6 +363,7 @@ private struct MatchGuide: View {
     private var credits: String {
         let files = [
             Bundle.main.url(forResource: "ThirdPartyNotices", withExtension: "txt"),
+            Bundle.main.url(forResource: "PlayerPoseModel-LICENSE", withExtension: "txt"),
             Bundle.main.url(forResource: "FOOTAGE-LICENSES", withExtension: "txt", subdirectory: "MatchSample")
         ]
         let notices = files.compactMap { $0 }.compactMap { try? String(contentsOf: $0, encoding: .utf8) }
