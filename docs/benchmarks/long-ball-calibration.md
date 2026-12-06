@@ -20,7 +20,7 @@ Only this frozen combination entered the test. The test groups were disjoint fro
 
 ## Reproduce on the project Mac
 
-Start with the inventoried RacketVision release and the matching compiled app models. The program refuses the test step after a failed validation gate. [Native output exporter](https://github.com/Pigtot/RogerNet/tree/codex/rogernet-studio-research/macos/RogerNet/Tools/export_ball_prefix_predictions.swift) · [Selection and paired scoring](../../src/rogernet/experiments/retired/ball_tail_calibration.py)
+Start with the inventoried RacketVision release and the matching compiled app models. The program refuses the test step after a failed validation gate. [Native output exporter](../../macos/RogerNet/Tools/export_ball_prefix_predictions.swift) · [Selection and paired scoring](../../src/rogernet/experiments/retired/ball_tail_calibration.py)
 
 ```sh
 for study in one-second rally; do

@@ -49,7 +49,7 @@ actor ModelComparisonEngine {
     // At most one batch and one waiting caller. A newer unstarted cutoff supersedes an older
     // unstarted one, including when a scrub issues requests faster than the models finish.
     func compare(at time: Double, observations: [BallObservation], sceneStart: Double,
-                 methods: Set<BallMethod>? = nil) async throws -> [BallMethod: [ForecastPoint]] {
+                 methods: Set<BallMethod>? = nil, allowEarlyHalf: Bool = false) async throws -> [BallMethod: [ForecastPoint]] {
         try Task.checkCancellation()
         if busy {
             try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
@@ -66,7 +66,12 @@ actor ModelComparisonEngine {
         try Task.checkCancellation()
         let selected = lanes.filter { methods?.contains($0.key) ?? true }
         guard let rows = BallForecaster.inputRows(at: time, observations: observations, sceneStart: sceneStart)
-        else { return selected.mapValues { _ in [] } }
+        else {
+            guard allowEarlyHalf, selected.count == 1, let lane = selected[.transformer],
+                  let partial = BallForecaster.earlyHalfRows(at: time, observations: observations, sceneStart: sceneStart)
+            else { return selected.mapValues { _ in [] } }
+            return [.transformer: try await lane.predict(partial, earlyHalfOnly: true)]
+        }
         return try await withThrowingTaskGroup(of: (BallMethod, [ForecastPoint]).self) { group in
             for (method, lane) in selected {
                 group.addTask {
@@ -102,10 +107,16 @@ private final class ModelLane: @unchecked Sendable {
         queue = DispatchQueue(label: "RogerNet.inference." + method.rawValue, qos: .userInitiated)
     }
 
-    func predict(_ rows: [Float]) async throws -> [ForecastPoint] {
+    func predict(_ rows: [Float], earlyHalfOnly: Bool = false) async throws -> [ForecastPoint] {
         try await withCheckedThrowingContinuation { continuation in
             queue.async { [self] in
                 do {
+                    if earlyHalfOnly {
+                        if specialist == nil { specialist = try specialistSource?.workerCopy() }
+                        let early = try specialist?.predict(rows: rows) ?? []
+                        continuation.resume(returning: early)
+                        return
+                    }
                     let worker = try model ?? source.workerCopy()
                     model = worker
                     if specialist == nil { specialist = try specialistSource?.workerCopy() }

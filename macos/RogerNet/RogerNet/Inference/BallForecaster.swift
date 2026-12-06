@@ -91,6 +91,21 @@ final class BallForecaster {
     /// context resets at each camera cut. A binary search keeps seeks cheap in a long movie.
     static func inputRows(at time: Double, observations: [BallObservation], sceneStart: Double) -> [Float]? {
         guard time.isFinite, sceneStart.isFinite, time - sceneStart >= 1 - 1e-5 else { return nil }
+        return packedRows(at: time, observations: observations, sceneStart: sceneStart)
+    }
+
+    // The half-second specialist was separately tested on short camera histories. Long
+    // forecasts, comparisons and inference through custom model packages retain the full window.
+    static func earlyHalfRows(at time: Double, observations: [BallObservation], sceneStart: Double) -> [Float]? {
+        let age = time - sceneStart
+        guard time.isFinite, sceneStart.isFinite, age >= 0.27 - 1e-5, age < 1 - 1e-5 else { return nil }
+        let past = observations.observed(since: sceneStart, through: time).filter(\.isVisible)
+        let rows = past.rawForecastInput(at: time, sceneStart: sceneStart, trackStart: sceneStart)
+        guard rows.count >= 3 else { return nil }
+        return packedRows(at: time, observations: rows, sceneStart: sceneStart)
+    }
+
+    private static func packedRows(at time: Double, observations: [BallObservation], sceneStart: Double) -> [Float]? {
         var low = 0
         var high = observations.count
         while low < high {
@@ -154,6 +169,11 @@ final class HalfSecondForecaster {
     }
 
     func workerCopy() throws -> BallForecaster { try forecaster.workerCopy() }
+
+    func earlyPrediction(at time: Double, observations: [BallObservation], sceneStart: Double) throws -> ForecastPoint? {
+        guard let rows = BallForecaster.earlyHalfRows(at: time, observations: observations, sceneStart: sceneStart) else { return nil }
+        return try forecaster.predict(rows: rows).first
+    }
 
     func predict(at time: Double, observations: [BallObservation], sceneStart: Double = 0) throws -> ForecastPoint? {
         try forecaster.predict(at: time, observations: observations, sceneStart: sceneStart).first

@@ -27,17 +27,49 @@
 			isa = PBXBuildFile;
 			fileRef = 42FB1F3B09022232772A733A /* BallHistory.swift */;
 		};
+		8BD0715DADDE673E85CA9177 /* RacketHitHints.swift in Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = FD72E1206BDA889069C23B92 /* RacketHitHints.swift */;
+		};
 		3824ABC5D633B08E541AAEF6 /* PlayerMotion.swift in Sources */ = {
 			isa = PBXBuildFile;
 			fileRef = 011E4E1D79E40AC57A00E372 /* PlayerMotion.swift */;
+		};
+		CD77B8D6CBD9934B71B05A74 /* CourtFlight.swift in Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = A679C6DCDFFE1DE2C549695F /* CourtFlight.swift */;
+		};
+		C310BE54CF3C37E9DAF830E2 /* CourtImageAlignment.swift in Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = F8F8AD99A477EEF836B997C2 /* CourtImageAlignment.swift */;
 		};
 		279F2BDB81DE365EEFC4CF89 /* PlayerMotionScanner.swift in Sources */ = {
 			isa = PBXBuildFile;
 			fileRef = 19B15E8EF25E6B1B98DC765E /* PlayerMotionScanner.swift */;
 		};
+		F8CC8865063644846209B055 /* BallRanker.swift in Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = F208326339F06195EFE39A94 /* BallRanker.swift */;
+		};
+		55DBD0CBD224C73F559756AE /* BallProposals.swift in Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = 001DBFDAD55D58018C224EE2 /* BallProposals.swift */;
+		};
+		070AFC0029B656A27561A14E /* VideoBallHeatmap.swift in Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = 4A5FBFABFC672D462AB9771A /* VideoBallHeatmap.swift */;
+		};
+		475B7FF59CEDA791C0636B63 /* PlayerPoseTransformer.swift in Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = 86603DA433E4D1DE17D71534 /* PlayerPoseTransformer.swift */;
+		};
 		68B80D68F684B8CD1788C777 /* VisionBallScanner.swift in Sources */ = {
 			isa = PBXBuildFile;
 			fileRef = 174B169D7E9D9327D05E9319 /* VisionBallScanner.swift */;
+		};
+		0AB5510EDEF640C9A08016A2 /* BallDisplayTrail.swift in Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = E0895F3BE0264503A13F486D /* BallDisplayTrail.swift */;
 		};
 		8DFA2C12B65347B1A0001001 /* ForecastRibbons.swift in Sources */ = {
 			isa = PBXBuildFile;
@@ -46,6 +78,10 @@
 		DEF37CAA8B1C657192BCD373 /* PlayerView.swift in Sources */ = {
 			isa = PBXBuildFile;
 			fileRef = A2F5B26072DF0774CF482BF9 /* PlayerView.swift */;
+		};
+		9C08DB6EEE892EAAB8BEC503 /* PlayerPoseView.swift in Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = B7F16B252F00DEC33F889FBC /* PlayerPoseView.swift */;
 		};
 		1D21E3D9AB42961B8E035D7B /* RogerNetApp.swift in Sources */ = {
 			isa = PBXBuildFile;
@@ -87,6 +123,10 @@
 			isa = PBXBuildFile;
 			fileRef = D07A223C21D4071C5397DE49 /* ThirdPartyNotices.txt */;
 		};
+		BD902C39916A6451D371619C /* PlayerPoseModel-LICENSE.txt in Resources */ = {
+			isa = PBXBuildFile;
+			fileRef = DF757D8C460372B72E1E8933 /* PlayerPoseModel-LICENSE.txt */;
+		};
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -120,10 +160,28 @@
 			path = "BallHistory.swift";
 			sourceTree = "<group>";
 		};
+		FD72E1206BDA889069C23B92 /* RacketHitHints.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "RacketHitHints.swift";
+			sourceTree = "<group>";
+		};
 		011E4E1D79E40AC57A00E372 /* PlayerMotion.swift */ = {
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.swift;
 			path = "PlayerMotion.swift";
+			sourceTree = "<group>";
+		};
+		A679C6DCDFFE1DE2C549695F /* CourtFlight.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "CourtFlight.swift";
+			sourceTree = "<group>";
+		};
+		F8F8AD99A477EEF836B997C2 /* CourtImageAlignment.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "CourtImageAlignment.swift";
 			sourceTree = "<group>";
 		};
 		19B15E8EF25E6B1B98DC765E /* PlayerMotionScanner.swift */ = {
@@ -132,10 +190,40 @@
 			path = "PlayerMotionScanner.swift";
 			sourceTree = "<group>";
 		};
+		F208326339F06195EFE39A94 /* BallRanker.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "BallRanker.swift";
+			sourceTree = "<group>";
+		};
+		001DBFDAD55D58018C224EE2 /* BallProposals.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "BallProposals.swift";
+			sourceTree = "<group>";
+		};
+		4A5FBFABFC672D462AB9771A /* VideoBallHeatmap.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "VideoBallHeatmap.swift";
+			sourceTree = "<group>";
+		};
+		86603DA433E4D1DE17D71534 /* PlayerPoseTransformer.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "PlayerPoseTransformer.swift";
+			sourceTree = "<group>";
+		};
 		174B169D7E9D9327D05E9319 /* VisionBallScanner.swift */ = {
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.swift;
 			path = "VisionBallScanner.swift";
+			sourceTree = "<group>";
+		};
+		E0895F3BE0264503A13F486D /* BallDisplayTrail.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "BallDisplayTrail.swift";
 			sourceTree = "<group>";
 		};
 		8DFA2C12B65347B1A0001002 /* ForecastRibbons.swift */ = {
@@ -148,6 +236,12 @@
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.swift;
 			path = "PlayerView.swift";
+			sourceTree = "<group>";
+		};
+		B7F16B252F00DEC33F889FBC /* PlayerPoseView.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "PlayerPoseView.swift";
 			sourceTree = "<group>";
 		};
 		A6E82A27EE35D5C28119DB99 /* RogerNetApp.swift */ = {
@@ -204,6 +298,12 @@
 			path = "ThirdPartyNotices.txt";
 			sourceTree = "<group>";
 		};
+		DF757D8C460372B72E1E8933 /* PlayerPoseModel-LICENSE.txt */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = text;
+			path = "PlayerPoseModel-LICENSE.txt";
+			sourceTree = "<group>";
+		};
 		17C37D81EC84B2848BC7213D /* Info.plist */ = {
 			isa = PBXFileReference;
 			lastKnownFileType = text.plist.xml;
@@ -248,8 +348,15 @@
 				009289305349BBDF8EABB5DD /* BallForecaster.swift */,
 				EA21A7487477CD6C4FE486B3 /* ModelComparisonEngine.swift */,
 				42FB1F3B09022232772A733A /* BallHistory.swift */,
+				FD72E1206BDA889069C23B92 /* RacketHitHints.swift */,
 				011E4E1D79E40AC57A00E372 /* PlayerMotion.swift */,
+				A679C6DCDFFE1DE2C549695F /* CourtFlight.swift */,
+				F8F8AD99A477EEF836B997C2 /* CourtImageAlignment.swift */,
 				19B15E8EF25E6B1B98DC765E /* PlayerMotionScanner.swift */,
+				F208326339F06195EFE39A94 /* BallRanker.swift */,
+				001DBFDAD55D58018C224EE2 /* BallProposals.swift */,
+				4A5FBFABFC672D462AB9771A /* VideoBallHeatmap.swift */,
+				86603DA433E4D1DE17D71534 /* PlayerPoseTransformer.swift */,
 				174B169D7E9D9327D05E9319 /* VisionBallScanner.swift */,
 			);
 			path = "Inference";
@@ -260,8 +367,10 @@
 			children = (
 				D0038860F3BF73794DEF1B1B /* Clips.swift */,
 				60D9738B86264CB0863FFBCA /* ForecastInspector.swift */,
+				E0895F3BE0264503A13F486D /* BallDisplayTrail.swift */,
 				8DFA2C12B65347B1A0001002 /* ForecastRibbons.swift */,
 				A2F5B26072DF0774CF482BF9 /* PlayerView.swift */,
+				B7F16B252F00DEC33F889FBC /* PlayerPoseView.swift */,
 				A6E82A27EE35D5C28119DB99 /* RogerNetApp.swift */,
 				43162620D3FE56A05B085D1F /* Studio.swift */,
 				4A35503766C00D1A63675E85 /* FrameStepper.swift */,
@@ -296,6 +405,7 @@
 				ECC086804CB400A647E7C475 /* RogerNet */,
 				AF77FD539DA92573B61372CE /* Models */,
 				D07A223C21D4071C5397DE49 /* ThirdPartyNotices.txt */,
+				DF757D8C460372B72E1E8933 /* PlayerPoseModel-LICENSE.txt */,
 				17C37D81EC84B2848BC7213D /* Info.plist */,
 				20F44D2BFEEA4EF8DED4E0C5 /* PrivacyInfo.xcprivacy */,
 				FD7B14BB7BA57E0A38D35A93 /* RogerNet.entitlements */,
@@ -358,6 +468,7 @@
 				E84B8143E766A77129649018 /* Assets.xcassets in Resources */,
 				08593C4C89819D5CA571444C /* PrivacyInfo.xcprivacy in Resources */,
 				6651E61D80148523B215C01C /* ThirdPartyNotices.txt in Resources */,
+				BD902C39916A6451D371619C /* PlayerPoseModel-LICENSE.txt in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -401,11 +512,20 @@
 				EC7186CF16DDD8C257F2C0B5 /* BallForecaster.swift in Sources */,
 				7DEB98928A41E4F97A7F950D /* ModelComparisonEngine.swift in Sources */,
 				C4DC0BB288D05070AFC63ECF /* BallHistory.swift in Sources */,
+				8BD0715DADDE673E85CA9177 /* RacketHitHints.swift in Sources */,
 				3824ABC5D633B08E541AAEF6 /* PlayerMotion.swift in Sources */,
+				CD77B8D6CBD9934B71B05A74 /* CourtFlight.swift in Sources */,
+				C310BE54CF3C37E9DAF830E2 /* CourtImageAlignment.swift in Sources */,
 				279F2BDB81DE365EEFC4CF89 /* PlayerMotionScanner.swift in Sources */,
+				F8CC8865063644846209B055 /* BallRanker.swift in Sources */,
+				55DBD0CBD224C73F559756AE /* BallProposals.swift in Sources */,
+				070AFC0029B656A27561A14E /* VideoBallHeatmap.swift in Sources */,
+				475B7FF59CEDA791C0636B63 /* PlayerPoseTransformer.swift in Sources */,
 				68B80D68F684B8CD1788C777 /* VisionBallScanner.swift in Sources */,
+				0AB5510EDEF640C9A08016A2 /* BallDisplayTrail.swift in Sources */,
 				8DFA2C12B65347B1A0001001 /* ForecastRibbons.swift in Sources */,
 				DEF37CAA8B1C657192BCD373 /* PlayerView.swift in Sources */,
+				9C08DB6EEE892EAAB8BEC503 /* PlayerPoseView.swift in Sources */,
 				1D21E3D9AB42961B8E035D7B /* RogerNetApp.swift in Sources */,
 				1418B82CFE4CA11740ED4B5F /* Studio.swift in Sources */,
 				14ECC6B96B3B6665AB56C0A1 /* FrameStepper.swift in Sources */,
@@ -426,14 +546,14 @@
 				CODE_SIGN_ENTITLEMENTS = RogerNet.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				COREML_CODEGEN_LANGUAGE = Swift;
-				CURRENT_PROJECT_VERSION = 3;
+				CURRENT_PROJECT_VERSION = 19;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_USER_SELECTED_FILES = readwrite;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
-				MARKETING_VERSION = 1.1.1;
+				MARKETING_VERSION = 1.2;
 				PRODUCT_BUNDLE_IDENTIFIER = org.rogernet.studio;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;
@@ -447,14 +567,14 @@
 				CODE_SIGN_ENTITLEMENTS = RogerNet.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				COREML_CODEGEN_LANGUAGE = Swift;
-				CURRENT_PROJECT_VERSION = 3;
+				CURRENT_PROJECT_VERSION = 19;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_USER_SELECTED_FILES = readwrite;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
-				MARKETING_VERSION = 1.1.1;
+				MARKETING_VERSION = 1.2;
 				PRODUCT_BUNDLE_IDENTIFIER = org.rogernet.studio;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;

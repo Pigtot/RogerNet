@@ -74,6 +74,19 @@ import SwiftUI
                 errors.append(String(format: "%@ %.0f px", method.rawValue, actual))
             }
         } else if studio.miss(of: held.point) != nil { throw StudioError("A missing mark produced an error value.") }
+        // The research viewer also supports stepping to the first frame at or after
+        // the target. Both navigation modes must keep the original predictions.
+        studio.seek(target)
+        try await wait("exact target", studio) {
+            !studio.isSeeking && studio.pausedFrame != nil && abs(studio.time - target) < 0.001
+        }
+        guard studio.displayedScoringMark == nil, !studio.reviewedWithoutMark,
+              studio.frozen?.at == held.at else { throw StudioError("Exact seek retained a review or lost the hold.") }
+        studio.viewTargetFrame()
+        try await wait("target video frame", studio) {
+            !studio.isSeeking && studio.pausedFrameTime.map { $0 >= target - 0.00001 && $0 < target + studio.frameDuration + 0.00001 } == true
+        }
+        guard studio.frozen?.at == held.at else { throw StudioError("Frame navigation lost the hold.") }
         studio.seek(track.startTime)
         guard studio.displayedScoringMark == nil, !studio.reviewedWithoutMark else {
             throw StudioError("Ordinary seeking retained the explicit review.")

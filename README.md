@@ -78,7 +78,7 @@ Open `runs/m1_smoke/latest/figures/m1_fig01_timeline.png` to see where observati
 
 ## Find your way around
 
-[Scripts by task](scripts/README.md) groups replay preparation, scoring and figures. [Retired experiments](src/rogernet/experiments/retired/README.md) explains three approaches that missed their targets. The [Studio research branch](https://github.com/Pigtot/RogerNet/tree/codex/rogernet-studio-research) contains the native replay tools used by the newer studies. It has different playback controls, so the released scoring-frame workflow stays here on main. Private recordings, trained weights and generated study reports stay outside the source checkout. Tests that compare against those local reports run when the files are present.
+[Scripts by task](scripts/README.md) groups replay preparation, scoring and figures. [Retired experiments](src/rogernet/experiments/retired/README.md) explains three approaches that missed their targets. [Studio](macos/RogerNet/) combines exact scoring-frame review with held trails, bounce estimates and racket timing. The [native checks](macos/RogerNet/Tests/) exercise playback and model predictions. Private recordings, trained weights and generated study reports stay outside the source checkout. Tests that compare against those local reports run when the files are present.
 
 | To… | Open |
 | --- | --- |

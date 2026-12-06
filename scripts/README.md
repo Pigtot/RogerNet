@@ -1,6 +1,6 @@
 # RogerNet scripts
 
-Run commands from the repository root with `.venv/bin/python`. For a first training run, follow the [quick start](../README.md#run-a-first-experiment). Most replay and scoring scripts need private recordings or saved predictions. For the matching native scanners and replay binaries, use the [Studio research branch](https://github.com/Pigtot/RogerNet/tree/codex/rogernet-studio-research).
+Run commands from the repository root with `.venv/bin/python`. For a first training run, follow the [quick start](../README.md#run-a-first-experiment). Most replay and scoring scripts need private recordings or saved predictions. For the matching native scanners and replay binaries, use the [Studio tests and replay tools](../macos/RogerNet/Tests/).
 
 | Task | Where to start |
 | --- | --- |

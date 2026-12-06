@@ -1,4 +1,4 @@
-// Locate the two singles players' feet in a wide end-court view on the local Mac.
+// Locate the two singles players and their visible body joints in a wide end-court view.
 import AVFoundation
 import CoreGraphics
 import Foundation
@@ -9,9 +9,42 @@ struct PlayerPoint: Codable, Equatable, Sendable {
     var inFrame: Bool { (0...1).contains(x) && (0...1).contains(y) }
 }
 
+struct PlayerPose: Codable, Equatable, Sendable {
+    enum Joint: String, Codable, Sendable {
+        case nose, neck, root, leftShoulder, leftElbow, leftWrist, rightShoulder, rightElbow, rightWrist
+        case leftHip, leftKnee, leftAnkle, rightHip, rightKnee, rightAnkle
+
+    }
+
+    static let visionJoints: [(Joint, VNHumanBodyPoseObservation.JointName)] = [
+        (.nose, .nose), (.neck, .neck), (.root, .root),
+        (.leftShoulder, .leftShoulder), (.leftElbow, .leftElbow), (.leftWrist, .leftWrist),
+        (.rightShoulder, .rightShoulder), (.rightElbow, .rightElbow), (.rightWrist, .rightWrist),
+        (.leftHip, .leftHip), (.leftKnee, .leftKnee), (.leftAnkle, .leftAnkle),
+        (.rightHip, .rightHip), (.rightKnee, .rightKnee), (.rightAnkle, .rightAnkle)
+    ]
+
+    static let limbs: [(Joint, Joint)] = [
+        (.nose, .neck), (.neck, .root),
+        (.neck, .leftShoulder), (.leftShoulder, .leftElbow), (.leftElbow, .leftWrist),
+        (.neck, .rightShoulder), (.rightShoulder, .rightElbow), (.rightElbow, .rightWrist),
+        (.root, .leftHip), (.leftHip, .leftKnee), (.leftKnee, .leftAnkle),
+        (.root, .rightHip), (.rightHip, .rightKnee), (.rightKnee, .rightAnkle)
+    ]
+
+    let joints: [Joint: PlayerPoint]
+
+    init?(joints: [Joint: PlayerPoint]) {
+        guard joints.count >= 6, joints[.neck] != nil || joints[.root] != nil else { return nil }
+        self.joints = joints
+    }
+}
+
 struct PlayerPair: Codable, Equatable, Sendable {
     let t: Double
     let near: PlayerPoint?, far: PlayerPoint?
+    var nearPose: PlayerPose? = nil
+    var farPose: PlayerPose? = nil
 }
 
 struct PlayerTrack: Codable, Sendable {
@@ -23,14 +56,15 @@ struct PlayerTrack: Codable, Sendable {
 }
 
 enum PlayerMotionScanner {
-    private struct Candidate {
+    fileprivate struct Candidate {
         let foot: PlayerPoint
         let height: Double
         let confidence: Double
         let court: Double
+        let pose: PlayerPose?
     }
 
-    private struct Tracked {
+    fileprivate struct Tracked: Sendable {
         var previous: PlayerPoint?
         var last: PlayerPoint?
         var time: Double = -.infinity
@@ -86,7 +120,79 @@ enum PlayerMotionScanner {
         }
     }
 
+    struct Continuation: Sendable {
+        fileprivate let movie: URL
+        fileprivate let end: Double
+        fileprivate let near, far: Tracked
+        fileprivate let fingerprint: [UInt8]
+        fileprivate let fading: Bool
+        fileprivate let farCourt: ClosedRange<Double>?
+        fileprivate let geometryTime, farResumeTime: Double
+    }
+
+    typealias Progress = @MainActor @Sendable (PlayerTrack) -> Void
+
+    static func scanChunk(movieURL: URL, from start: Double, until end: Double, continuing prior: Continuation?,
+                          progress: Progress? = nil)
+        async throws -> (track: PlayerTrack, continuation: Continuation) {
+        guard start.isFinite, start >= 0, end.isFinite, end > start else { throw BallScanError.cannotRead }
+        // A seek or a different movie starts fresh. An adjacent scan carries association
+        // from earlier pixels and compares the new frame to the last frame for camera cuts.
+        let sameSegment = prior?.movie == movieURL.standardizedFileURL && prior?.end == start
+        let warmup = max(0, start - 1)
+        guard sameSegment, let prior else {
+            return try await scanFrames(movieURL: movieURL, from: warmup, duration: end-warmup, anchors: [], prior: nil, progress: progress)
+        }
+        // A nearby sideline official can satisfy pose and motion constraints indefinitely.
+        // Recheck the far player's identity from the adjacent, already observed overlap.
+        let overlap = try await scanFrames(movieURL: movieURL, from: warmup, duration: start - warmup, anchors: [], prior: nil)
+        let independent = overlap.continuation.far
+        let previous = prior.far
+        let agrees: Bool
+        if let a = independent.last, let b = previous.last,
+           start - independent.time <= 0.41, start - previous.time <= 0.41 {
+            let dt = abs(independent.time - previous.time)
+            agrees = hypot(a.x-b.x, (a.y-b.y)*1.5) < 0.055 + dt*0.38
+        } else { agrees = false }
+        let continuity = Continuation(movie: prior.movie, end: prior.end, near: prior.near,
+                                      far: agrees ? previous : independent, fingerprint: prior.fingerprint,
+                                      fading: prior.fading, farCourt: overlap.continuation.farCourt,
+                                      geometryTime: overlap.continuation.geometryTime,
+                                      farResumeTime: agrees || previous.last == nil ? prior.farResumeTime : start + 0.7)
+        return try await scanFrames(movieURL: movieURL, from: start, duration: end-start, anchors: [], prior: continuity, progress: progress)
+    }
+
     static func scan(movieURL: URL, from start: Double, duration: Double, anchors: [PlayerPair] = []) async throws -> PlayerTrack {
+        try await scanFrames(movieURL: movieURL, from: start, duration: duration, anchors: anchors, prior: nil).track
+    }
+
+    // Run Vision on the paused target image so a fast-moving wrist isn't compared with
+    // a pose sampled 200 ms earlier. This measurement never enters the forecast history.
+    static func targetFrame(_ image: CGImage, at stamp: Double, prior: PlayerPair?) async throws -> PlayerPair {
+        try Task.checkCancellation()
+        if let prior, abs(prior.t - stamp) < 0.00001 { return prior }
+        let recent = prior.flatMap { (0...0.22).contains(stamp - $0.t) ? $0 : nil }
+        func track(_ foot: PlayerPoint?, _ pose: PlayerPose?) -> Tracked {
+            guard let foot, let top = pose?.joints.values.map(\.y).min(), let recent else { return Tracked() }
+            return Tracked(last: foot, time: recent.t, height: max(0.025, foot.y - top))
+        }
+        var near = track(recent?.near, recent?.nearPose), far = track(recent?.far, recent?.farPose)
+        let surface = CourtSurface(image)
+        let people = try candidates(image, surface: surface, nearWindow: near.searchWindow(at: stamp),
+                                    farWindow: far.searchWindow(at: stamp))
+        let n = near.select(people, at: stamp, near: true)
+        let width = far.last == nil ? surface.farPlayingWidth() : nil
+        let eligible = people.filter { $0.foot != n && (width?.contains($0.foot.x) ?? true) }
+        let f = far.select(far.last == nil ? eligible.map(surface.farAcquisition) : eligible,
+                           at: stamp, near: false)
+        return PlayerPair(t: stamp, near: n, far: f,
+                          nearPose: n.flatMap { foot in people.first { $0.foot == foot }?.pose },
+                          farPose: f.flatMap { foot in people.first { $0.foot == foot }?.pose })
+    }
+
+    private static func scanFrames(movieURL: URL, from start: Double, duration: Double,
+                                   anchors: [PlayerPair], prior: Continuation?, progress: Progress? = nil)
+        async throws -> (track: PlayerTrack, continuation: Continuation) {
         guard start.isFinite, start >= 0, duration.isFinite, duration > 0 else { throw BallScanError.cannotRead }
         let asset = AVURLAsset(url: movieURL)
         let total = try await asset.load(.duration).seconds
@@ -98,9 +204,12 @@ enum PlayerMotionScanner {
         // true presentation timestamp; the seek grid is only a convenient sampling device.
         generator.requestedTimeToleranceAfter = .zero
         var track = PlayerTrack(schema: 1, observations: [], cuts: [])
-        var near = Tracked(), far = Tracked()
-        var previousFingerprint: [UInt8] = []
-        var fading = false
+        var near = prior?.near ?? Tracked(), far = prior?.far ?? Tracked()
+        var previousFingerprint = prior?.fingerprint ?? []
+        var fading = prior?.fading ?? false
+        var farCourt = prior?.farCourt
+        var geometryTime = prior?.geometryTime ?? -.infinity
+        var farResumeTime = prior?.farResumeTime ?? -.infinity
         var decodeFailure: Error?
         let marks = anchors.filter { $0.t >= start && $0.t < stop }
         let grid = stride(from: start, to: stop, by: 0.2).filter { t in
@@ -108,6 +217,7 @@ enum PlayerMotionScanner {
         }
         let queries = (grid.map { (t: $0, mark: Optional<PlayerPair>.none) } +
                        marks.map { (t: $0.t, mark: Optional($0)) }).sorted { $0.t < $1.t }
+        var lastDelivery = start - 0.6
         for (query, review) in queries {
             try Task.checkCancellation()
             generator.requestedTimeToleranceBefore = review == nil ? CMTime(seconds: 0.12, preferredTimescale: 60000) : .zero
@@ -134,6 +244,7 @@ enum PlayerMotionScanner {
                     fading = true
                     near = Tracked()
                     far = Tracked()
+                    farCourt = nil; geometryTime = -.infinity; farResumeTime = -.infinity
                     previousFingerprint = []
                     track.observations.append(PlayerPair(t: t, near: nil, far: nil))
                     return
@@ -145,6 +256,7 @@ enum PlayerMotionScanner {
                         track.cuts.append(t)
                         near = Tracked()
                         far = Tracked()
+                        farCourt = nil; geometryTime = -.infinity; farResumeTime = -.infinity
                     }
                 }
                 previousFingerprint = fingerprint
@@ -156,18 +268,44 @@ enum PlayerMotionScanner {
                     track.observations.append(PlayerPair(t: t, near: mark.near, far: mark.far))
                     return
                 }
-                let people = try candidates(frame.image, nearWindow: near.searchWindow(at: t),
+                let surface = CourtSurface(frame.image)
+                // Estimate the court in the camera coordinates. On an oblique view its
+                // playing area can sit well to the left or right of the image centre.
+                if t - geometryTime >= 0.8 || farCourt == nil && far.last == nil {
+                    farCourt = surface.farPlayingWidth()
+                    geometryTime = t
+                }
+                if let court = farCourt, let last = far.last, far.previous == nil, !court.contains(last.x) {
+                    far = Tracked()
+                    // Separate identities by more than the forecaster's 0.7 s velocity
+                    // window; an official's old foot must never become part of a rally player's run.
+                    farResumeTime = t + 0.7
+                }
+                let people = try candidates(frame.image, surface: surface, nearWindow: near.searchWindow(at: t),
                                             farWindow: far.searchWindow(at: t))
                 let n = near.select(people, at: t, near: true)
-                let f = far.select(people.filter { $0.foot != n }, at: t, near: false)
-                track.observations.append(PlayerPair(t: t, near: n, far: f))
+                let acquired = far.last != nil && t - far.time < 0.85
+                let eligible = people.filter { p in p.foot != n && (acquired || (farCourt?.contains(p.foot.x) ?? true)) }
+                let accepted = far.select(acquired ? eligible : eligible.map(surface.farAcquisition), at: t, near: false)
+                let f = t >= farResumeTime ? accepted : nil
+                let nearPose = n.flatMap { foot in people.first { $0.foot == foot }?.pose }
+                let farPose = f.flatMap { foot in people.first { $0.foot == foot }?.pose }
+                track.observations.append(PlayerPair(t: t, near: n, far: f, nearPose: nearPose, farPose: farPose))
+            }
+            // Let playback use the samples already observed while Vision scans ahead in this chunk.
+            if let progress, t - lastDelivery >= 0.59 {
+                try Task.checkCancellation()
+                await progress(track)
+                lastDelivery = t
             }
         }
         if track.observations.isEmpty, let decodeFailure { throw decodeFailure }
-        return track
+        return (track, Continuation(movie: movieURL.standardizedFileURL, end: stop, near: near, far: far,
+                                    fingerprint: previousFingerprint, fading: fading, farCourt: farCourt,
+                                    geometryTime: geometryTime, farResumeTime: farResumeTime))
     }
 
-    private static func candidates(_ image: CGImage, nearWindow: CGRect?, farWindow: CGRect?) throws -> [Candidate] {
+    private static func candidates(_ image: CGImage, surface: CourtSurface, nearWindow: CGRect?, farWindow: CGRect?) throws -> [Candidate] {
         let w = CGFloat(image.width), h = CGFloat(image.height)
         // Pose detection internally downsamples its input. Magnify the far half in
         // overlapping tiles so a 45-pixel-tall player survives that downsampling.
@@ -187,7 +325,6 @@ enum PlayerMotionScanner {
             }
         }
         var people: [Candidate] = []
-        let surface = CourtSurface(image)
         for window in windows {
             let region = window.applying(CGAffineTransform(scaleX: w, y: h)).integral
                 .intersection(CGRect(x: 0, y: 0, width: w, height: h))
@@ -203,8 +340,16 @@ enum PlayerMotionScanner {
                 let ay = ankles.map(\.location.y).reduce(0, +) / Double(ankles.count)
                 let p = PlayerPoint(x: (region.minX + region.width * ax) / w, y: (region.minY + region.height * (1-ay)) / h)
                 guard p.inFrame else { continue }
+                var poseJoints: [PlayerPose.Joint: PlayerPoint] = [:]
+                for (joint, vision) in PlayerPose.visionJoints {
+                    guard let mark = joints[vision], mark.confidence >= 0.27 else { continue }
+                    let point = PlayerPoint(x: (region.minX + region.width * mark.location.x) / w,
+                                            y: (region.minY + region.height * (1 - mark.location.y)) / h)
+                    if point.inFrame { poseJoints[joint] = point }
+                }
                 let candidate = Candidate(foot: p, height: (top - ay) * region.height / h,
-                                          confidence: Double(ankles.map(\.confidence).min()!), court: surface.score(p))
+                                          confidence: Double(ankles.map(\.confidence).min()!), court: surface.score(p),
+                                          pose: PlayerPose(joints: poseJoints))
                 if let same = people.firstIndex(where: { hypot($0.foot.x - p.x, $0.foot.y - p.y) < 0.017 }) {
                     if candidate.confidence > people[same].confidence { people[same] = candidate }
                 } else { people.append(candidate) }
@@ -270,5 +415,120 @@ private struct CourtSurface {
             }
         }
         return Double(onCourt) / Double(max(1, n))
+    }
+}
+
+private extension CourtSurface {
+    struct Stripe {
+        let left, right, y: Int
+        let slope, strength: Double
+        var width: Int { right - left + 1 }
+    }
+
+    // Two long, nearly parallel pale markings on a uniform playing surface give
+    // conservative lateral bounds. They need not be classified as specific court lines.
+    func farPlayingWidth() -> ClosedRange<Double>? {
+        let luminance = stride(from: 0, to: pixels.count, by: 4).map {
+            (Int(pixels[$0]) + Int(pixels[$0+1]) + Int(pixels[$0+2])) / 3
+        }
+        var ridge = [Bool](repeating: false, count: w*h)
+        for y in 3..<(h-3) {
+            for x in 0..<w {
+                let i = y*w+x
+                if luminance[i] > 105 && luminance[i] - max(luminance[i-3*w],luminance[i+3*w]) > 10 {
+                    ridge[i-w] = true; ridge[i] = true; ridge[i+w] = true
+                }
+            }
+        }
+        var stripes: [Stripe] = []
+        for tilt in -10...10 {
+            let slope = Double(tilt) / 50
+            let offset = (0..<w).map { Int((Double($0-w/2)*slope).rounded()) }
+            for y in (h*12/100)..<(h*58/100) {
+                var left = 0, last = -8, count = 0
+                func append() {
+                    let span = last-left+1
+                    guard count*100 >= w*23, span*100 <= w*88, count*100 >= span*82 else { return }
+                    // A line on court has a relatively uniform strip below it. White
+                    // spectators and lettering usually sit above a textured background.
+                    var colors = [[Int](),[Int](),[Int]()]
+                    for x in stride(from: left, through: last, by: 4) {
+                        let i = (max(0,min(h-1,y+offset[x]+4))*w+x)*4
+                        for c in 0..<3 { colors[c].append(Int(pixels[i+c])) }
+                    }
+                    let med = colors.map { $0.sorted()[$0.count/2] }
+                    guard med.max()! - med.min()! > 13 else { return }
+                    let uniform = colors[0].indices.filter { i in
+                        (0..<3).allSatisfy { abs(colors[$0][i]-med[$0]) <= 28 }
+                    }.count
+                    guard uniform*4 >= colors[0].count*3 else { return }
+                    stripes.append(Stripe(left:left,right:last,y:y,slope:slope,strength:Double(count)/Double(w)))
+                }
+                for x in 0..<w where ridge[max(0,min(h-1,y+offset[x]))*w+x] {
+                    if x-last > 5 { append(); left=x; count=0 }
+                    last=x; count += 1
+                }
+                append()
+            }
+        }
+        var unique: [Stripe] = []
+        for stripe in stripes.sorted(by: { $0.strength > $1.strength }) {
+            if !unique.contains(where: { abs($0.y-stripe.y)<4 && abs($0.left-stripe.left)<w*15/100 &&
+                                         abs($0.right-stripe.right)<w*15/100 }) { unique.append(stripe) }
+        }
+        var best = 0.0, bounds: ClosedRange<Double>?
+        for a in unique {
+            for b in unique {
+                let separation = Double(b.y-a.y)/Double(h), ratio = Double(b.width)/Double(a.width)
+                guard (0.045...0.26).contains(separation), (0.68...1.30).contains(ratio),
+                      Double(abs(a.left+a.right-b.left-b.right)) < 0.45*Double(a.width),
+                      abs(a.slope-b.slope)<0.12 else { continue }
+                let score = (min(a.strength,b.strength)+0.15*(a.strength+b.strength))*(1.2-Double(a.y)/Double(h))
+                if score > best {
+                    best = score
+                    // A legitimate wide return can carry the player beyond the doubles alley.
+                    let margin = 0.16*Double(max(a.width,b.width))
+                    bounds = ((Double(min(a.left,b.left))-margin)/Double(w))...((Double(max(a.right,b.right))+margin)/Double(w))
+                }
+            }
+        }
+        return bounds
+    }
+}
+
+private extension CourtSurface {
+    // The apron behind a blue hard court may be green. A real player standing there has
+    // low agreement with the interior palette. Verify that the blue court is immediately
+    // ahead of their feet; a nearby official can stand on the same green apron outside it.
+    func farAcquisition(_ person: PlayerMotionScanner.Candidate) -> PlayerMotionScanner.Candidate {
+        guard let pose = person.pose, let top = pose.joints[.neck] ?? pose.joints[.nose],
+              person.foot.y - top.y > 0.025, person.height < 0.15,
+              person.foot.y < 0.54, person.foot.y > 0.1 else { return person }
+        let x = Int(person.foot.x * Double(w)), y = Int(person.foot.y * Double(h))
+        guard x >= 7, x < w - 7, y > 1, y + 14 < h else { return person }
+        func count(_ xs: ClosedRange<Int>, _ ys: ClosedRange<Int>, blue: Bool) -> Int {
+            var hits = 0
+            for j in ys { for i in xs {
+                let k = (j*w+i)*4
+                let r = Int(pixels[k]), g = Int(pixels[k+1]), b = Int(pixels[k+2])
+                if blue ? (b > 65 && b-g >= 9 && b-r >= 4 && abs(r-g) <= 35) :
+                          (g > 70 && g-r >= 10 && g-b >= 16) { hits += 1 }
+            } }
+            return hits
+        }
+        // An official against the dark back wall can have green signage at their ankles
+        // and a brightly lit apron below. Require the ankle to sit on that apron itself.
+        func flankGreen(_ j: Int) -> Int {
+            let samples = [-6,-5,-4,-3,-2,2,3,4,5,6].map { i in Int(pixels[(j*w+x+i)*4+1]) }.sorted()
+            return (samples[4]+samples[5])/2
+        }
+        let floor = (y...y+5).map(flankGreen).max() ?? 0
+        guard flankGreen(y)*100 >= 86*floor else { return person }
+        let span = (x-6)...(x+6)
+        guard count(span,(y-1)...(y+2),blue:false) >= 24,
+              count(span,(y+5)...(y+12),blue:true) >= 52,
+              count((x-3)...(x+3),(y+8)...(y+14),blue:true) >= 25 else { return person }
+        return .init(foot:person.foot, height:person.height, confidence:person.confidence,
+                     court:max(0.96,person.court), pose:pose)
     }
 }

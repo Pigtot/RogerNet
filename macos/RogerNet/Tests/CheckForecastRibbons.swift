@@ -39,6 +39,17 @@ enum CheckForecastRibbons {
         precondition(ForecastRibbon.runs([knots[0], knots[1], knots[3]], schedule: schedule).map(\.count) == [2, 1])
         precondition(ForecastRibbon.runs([knots[0], knot(0.2, .nan, 3), knots[2], knots[3]],
                                          schedule: schedule).map(\.count) == [1, 2])
+        // The frozen review fits the same curve as the film. A dot after a missing lead
+        // is visible once played but cannot be scored across the gap.
+        let issued = [knot(0, 0, 0), knot(1, 0.5, 0.5), knot(3, 1, 1)]
+        let marks = [knot(0, 1, 1), knot(0.5, 0.25, 0.27), knot(2, 1, 1), knot(3, 1, 1)]
+        let review = BallTrailReview(knots: issued, marks: marks, through: 2.9,
+                                     schedule: [0, 1, 2, 3], imageSize: CGSize(width: 200, height: 100))
+        precondition(review.forecast.count == 2 && review.observed.count == 2)
+        precondition(review.distances.count == 1 && abs(review.meanDistance! - 2) < 1e-9)
+        let before = BallTrailReview(knots: issued, marks: marks, through: 0,
+                                     schedule: [0, 1, 2, 3], imageSize: CGSize(width: 200, height: 100))
+        precondition(before.observed.isEmpty && before.meanDistance == nil)
         print("Ribbon samples retain every endpoint, stay within each segment’s coordinate bounds and split at missing horizons.")
     }
 }

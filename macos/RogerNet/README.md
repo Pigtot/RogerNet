@@ -1,5 +1,7 @@
 # RogerNet Studio for Mac
 
+The source build combines scoring-frame review with held trails, shot bounce estimates and racket timing. The downloadable 1.1.1 preview and its screenshot below predate these additions. Some research controls need local models or annotations.
+
 Pause a point, choose **Compare models**, and play forward to see which ball forecast came closest. The sample build opens with Juan Mónaco and Carlos Berlocq on clay and includes a second point featuring Novak Djokovic. Both videos and all models run on the Mac.
 
 The included rallies use ball and foot positions reviewed frame by frame. In a separate test on the two movies alone, the automatic ball detector returned a position on **0 of 158 frames** where a reviewer had marked a visible ball. On your own movie, pause and use the pen to mark the ball over several frames, or import a matching track. [Playback and tracking measurements](Tests/Playback/)
@@ -15,6 +17,10 @@ The models issued their forecasts at **4.004 s**. One second later, the transfor
 1. Open the Viña del Mar match. A translucent ribbon runs from the observed ball through the selected model’s future positions. The player paths start at the feet. Their ends show projected movement in the image.
 2. Select **Compare models** in the inspector. The transformer, GRU and physics-informed model each use the observations available at that point. The graph shows predicted height in the camera image as time advances.
 3. Choose a look-ahead and select **Hold forecast**, then **Review scoring frame**. A white ring locates the recorded ball mark closest to the target time, within 60 milliseconds and in the same shot. The inspector shows the gap from each model’s endpoint in source-image pixels. **View exact target** takes you to the requested time, even when that frame has no mark.
+
+For a held timed trail, **View exact target** seeks to the requested time. **First frame at or after target** advances to a decoded frame and keeps matching player poses available. **Review scoring frame** searches only the same camera shot and uses human marks. A tracker detection alone cannot supply a score.
+
+Choose **This shot** for bounce review. For timed predictions, you can inspect individual seconds of the held trail and any later racket contacts as they become visible. The forecast stays fixed during review.
 
 | Control | Action |
 | --- | --- |
@@ -59,9 +65,15 @@ To make a local Apple Silicon archive for testing in Xcode, run this after prepa
 ```sh
 xcodebuild archive -project macos/RogerNet/RogerNet.xcodeproj -scheme RogerNet \
   -configuration Release -destination 'generic/platform=macOS' \
-  -archivePath build/RogerNet-1.1.1.xcarchive ARCHS=arm64 \
+  -archivePath build/RogerNet.xcarchive ARCHS=arm64 \
   CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=-
 ```
+
+### Optional local resources
+
+The download above supplies the four ball models. The command-line builder also includes joint forecasts if you supply `Models/PlayerPoseForecast.mlpackage` under `macos/RogerNet`. Without it, the viewer can still show player paths. The Xcode project builds with the four ball models.
+
+The separate `--local` build expects a private match catalog, court annotations and recordings. These stay outside Git. Use `--samples` with the licensed excerpts for the public demo.
 
 ## Verify the sample build
 
@@ -73,5 +85,5 @@ xcrun swiftc -D ROGERNET_UI_BENCHMARK -swift-version 5 -O \
   macos/RogerNet/Tests/CheckPublicSamples.swift -o build/check-public-samples
 build/check-public-samples build/Public/RogerNet.app
 # To verify the archived models and movies:
-build/check-public-samples build/RogerNet-1.1.1.xcarchive/Products/Applications/RogerNet.app
+build/check-public-samples build/RogerNet.xcarchive/Products/Applications/RogerNet.app
 ```
