@@ -105,7 +105,12 @@ def _cmd_acquire(a: argparse.Namespace) -> None:
     print("  plan saved:", plan.save().relative_to(project_root()))
     for n in plan.notes:
         print("  note:", n)
-    hf.fetch(plan, budget_gb=a.budget_gb, dry_run=dry)
+    if a.target == "ace-bounce-coordinates" and not dry:
+        from rogernet.acquisition.coordinate_pack import fetch
+
+        fetch(plan, budget_gb=a.budget_gb)
+    else:
+        hf.fetch(plan, budget_gb=a.budget_gb, dry_run=dry)
 
 
 def _cmd_probe(a: argparse.Namespace) -> None:

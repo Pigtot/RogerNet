@@ -78,6 +78,25 @@ tennis-mocap:
     joints: "measured (marker mocap), exported as 23-point BVH skeleton"
   local_dir: data/raw/tennis-mocap
 
+ace-trajectories-sample:
+  kind: hf
+  repo_id: XSpaceCoderX/ACE-Trajectories_withTosses
+  repo_type: dataset
+  revision: c8a06264b2583d5c145decbb930d471450492388
+  url: https://huggingface.co/datasets/XSpaceCoderX/ACE-Trajectories_withTosses
+  licence: GPL-3.0 (publisher dataset card)
+  rights_note: Coordinate-only TrackNet derivative for private study. Credit Alexandra Göppert and the TrackNet authors.
+  local_dir: data/raw/ace-trajectories-sample
+  units: {ball: "TrackNet image coordinates", time: "per-frame timestamps; inspect times.npy"}
+  provenance:
+    r_img: "TrackNet image labels and binary visibility"
+    "2dPoseEstimation": "detected; one pose at contact or toss per trajectory"
+    Mint_and_Mext: "reconstructed camera matrices"
+    spin_class: "annotated direction category repeated across the shot"
+  # A spread across the publisher's ordered index to inspect the schema and timing.
+  allow_patterns: ["README.md", "data/trajectory_0000/*", "data/trajectory_0172/*",
+                   "data/trajectory_0344/*", "data/trajectory_0516/*"]
+
 fine-tennis10:
   kind: hf
   repo_id: madou-ai/Fine-Tennis10
@@ -165,3 +184,41 @@ ao-2024-tracking-sample:
     README.md: {size: 135, blob: f5a0f74fe7feb016c47b3eea97d00e619b4e288b}
     LICENSE: {size: 35149, blob: f288702d2fa16d3cdf0035b15a9fcbc552cd88e7}
     all_json/australian_open/atp/atp_AO_Open_year_2024_MS101_tracking_data.json: {size: 3729241, blob: 326305da0183e8f894cff417efff08ab9bf81fe0}
+
+ace-bounce-coordinates:
+  kind: hf
+  repo_id: XSpaceCoderX/ACE-Trajectories_withTosses
+  repo_type: dataset
+  revision: c8a06264b2583d5c145decbb930d471450492388
+  url: https://huggingface.co/datasets/XSpaceCoderX/ACE-Trajectories_withTosses
+  licence: GPL-3.0 on the publisher's dataset card
+  rights_note: Numeric TrackNet derivatives for private experiments only. Credit Alexandra Göppert and TrackNet. No match footage or resulting weights in the public app.
+  local_dir: data/raw/ace-bounce-coordinates
+  units: {image: "1280 by 720, verify the camera principal point", time: seconds}
+  provenance: {r_img: TrackNet image positions and visibility, hits: publisher bounce instants, start_serve: retrospective serve strike label, Mext: reconstructed camera, Mint: reconstructed camera, info: source game and frame range}
+  allow_patterns: ["README.md", "data/*/info.json", "data/*/Mint.npy", "data/*/Mext.npy", "data/*/times.npy", "data/*/r_img.npy", "data/*/hits.npy", "data/*/start_serve.npy"]
+tracknet-events:
+  kind: remote-zip-members
+  repo_id: oweng/tracknet_preprocessd_data
+  repo_type: dataset
+  url: https://huggingface.co/datasets/oweng/tracknet_preprocessd_data
+  revision: a8b5668a7e9c7c406c8af675e5704ccb76da9d41
+  licence: No explicit commercial grant on mirror
+  rights_note: Local research only. Keep source frames and the trained hint classifier outside the Store build.
+  local_dir: data/raw/tracknet-events
+  units: {time: "source frame number at 30 Hz", position: "1280 by 720 image pixels"}
+  provenance: {position: "TrackNet supplied ball center", status: "source racket, floor or net contact label"}
+  acquisition_module: rogernet.acquisition.tracknet_events
+
+tracknet-contact-movies:
+  kind: remote-zip-members
+  repo_id: oweng/tracknet_preprocessd_data
+  repo_type: dataset
+  url: https://huggingface.co/datasets/oweng/tracknet_preprocessd_data
+  revision: a8b5668a7e9c7c406c8af675e5704ccb76da9d41
+  licence: No explicit commercial grant on mirror
+  rights_note: Prespecified private strike-evaluation panels only. Never distribute or bundle these source frames.
+  local_dir: data/raw/tracknet-events/video
+  units: {time: "30 source frames per second"}
+  provenance: {images: "Original JPEG frames, TrackNet games 9 and 10. Additional panel uses ascending clip number under a preset byte limit."}
+  acquisition_module: rogernet.acquisition.tracknet_contact_movies

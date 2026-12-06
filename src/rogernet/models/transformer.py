@@ -30,11 +30,11 @@ class TransformerForecaster(nn.Module):
     def __init__(self, horizon_steps: int, d_model: int = 64, heads: int = 4, layers: int = 2,
                  ff: int = 128, dropout: float = 0.0, *, position_dims: int = N_POSITION_DIMS,
                  input_features: int | None = None, racket_cross_attention: bool = False,
-                 readout: str = "cls", prefix_steps: int | None = None, local_motion: bool = False):
+                 ball_features: int | None = None, readout: str = "cls", prefix_steps: int | None = None, local_motion: bool = False):
         super().__init__()
         self.H = horizon_steps
         self.position_dims = position_dims
-        self.ball_features = position_dims + N_CONTEXT_FEATURES
+        self.ball_features = position_dims + N_CONTEXT_FEATURES if ball_features is None else ball_features
         input_size = self.ball_features if input_features is None else input_features
         if readout not in ("cls", "cls_mlp", "ordered"):
             raise ValueError("readout must be cls, cls_mlp or ordered")
@@ -69,14 +69,14 @@ class TransformerForecaster(nn.Module):
         elif readout == "cls_mlp":
             self.readout_hidden = nn.Linear(d_model, d_model)
 
-
-
     def _motion(self, x, mask):
         """Each token uses only its previous visible mark within this observed prefix."""
-        visible = x[..., self.position_dims] > 0 if mask is None else mask
-        slots = torch.arange(x.shape[1], device=x.device)[None, :]
-        most_recent = torch.where(visible, slots, -1).cummax(dim=1).values
-        previous = torch.cat((torch.full_like(most_recent[:, :1], -1), most_recent[:, :-1]), dim=1)
+        visible = x[..., -2] > 0 if mask is None else mask
+        slots = torch.arange(x.shape[1], device=x.device)
+        # Argmax over strictly earlier visible slots. Fixed short prefixes make this
+        # inexpensive and the same operation is supported by the Core ML exporter.
+        eligible = (slots[None, :] < slots[:, None]) & visible[:, None, :]
+        previous = torch.where(eligible, slots, -1).amax(dim=-1)
         past = x.gather(1, previous.clamp_min(0)[..., None].expand_as(x))
         gap = x[..., -1:] - past[..., -1:]
         valid = visible[..., None] & (previous[..., None] >= 0) & (gap > 0)
@@ -117,9 +117,11 @@ class TransformerForecaster(nn.Module):
         if mask is not None:  # True = ignore; the [CLS] slot is always kept
             keep = torch.cat([torch.ones_like(mask[:, :1]), mask], dim=1)
             pad = ~keep
-        h = self.encoder(h, src_key_padding_mask=pad)
+        return self.readout_summary(self.encoder(h, src_key_padding_mask=pad), mask)
+
+    def readout_summary(self, h, mask):
         if self.readout == "ordered":
-            if x.shape[1] != self.prefix_steps:
+            if h.shape[1] != self.prefix_steps + 1:
                 raise ValueError("Input length differs from ordered readout prefix_steps")
             frames = self.frame_projection(self.norm(h[:, 1:]))
             if mask is not None:

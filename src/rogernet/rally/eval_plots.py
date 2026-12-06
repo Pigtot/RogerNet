@@ -54,7 +54,7 @@ def fig_training(run: Path):
     fig, axes = plt.subplots(1, 2, figsize=(13, 5.4))
     fig.subplots_adjust(left=0.07, right=0.98, top=0.78, bottom=0.2, wspace=0.22)
     for n in names:
-        c, ls, mk, lab = METHOD_STYLE.get(n, ("#333333", "-", "o", n))
+        c, _ls, mk, lab = METHOD_STYLE.get(n, ("#333333", "-", "o", n))
         ep = _rows(run / "logs" / f"{n}_epochs.csv")
         e = np.array([float(r["epoch"]) for r in ep])
         axes[0].plot(e, [float(r["train_loss"]) for r in ep], color=c, ls="--", marker=mk, ms=4)

@@ -21,7 +21,7 @@ import numpy as np  # noqa: E402
 
 from rogernet.plotting import style  # noqa: E402
 from rogernet.rally import report  # noqa: E402
-from rogernet.rally.render import COL, save_fig  # noqa: E402
+from rogernet.rally.render import save_fig  # noqa: E402
 
 M = {"learned hybrid": ("#0B3C8C", "o", "learned hybrid (top-weight candidate)"),
      "procedural": ("#2E8B57", "D", "procedural (mean of 3 unweighted scenarios)"),

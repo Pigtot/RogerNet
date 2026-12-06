@@ -6,7 +6,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from rogernet.acquisition import budget, hf, inventory, release_files
+from rogernet.acquisition import budget, inventory, plan, release_files
 
 
 @pytest.mark.parametrize("format", ["blob", "sha256"])
@@ -23,7 +23,7 @@ def test_pinned_download_is_atomic_repeatable_and_budgeted(tmp_path, monkeypatch
         "files": {"match.csv": {"size": len(data), format: digest.hexdigest()}},
     }
     monkeypatch.setattr(release_files, "project_root", lambda: tmp_path)
-    monkeypatch.setattr(hf, "inventory_dir", lambda: tmp_path)
+    monkeypatch.setattr(plan, "inventory_dir", lambda: tmp_path)
     monkeypatch.setattr(inventory, "inventory_dir", lambda: tmp_path)
     monkeypatch.setattr(inventory, "project_root", lambda: tmp_path)
     received = bytearray(b"bad contents")

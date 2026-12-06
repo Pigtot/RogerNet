@@ -28,7 +28,7 @@ def _cmd_run(a: argparse.Namespace) -> None:
         from rogernet.experiments import m2_racketvision
         print(m2_racketvision.run(a.config, seed=a.seed, device=a.device, backend=a.backend,
                                   live=a.live, racket_ablation=a.racket_ablation,
-                                  cross_attention=a.cross_attention))
+                                  cross_attention=a.cross_attention, image_position=a.image_position))
         return
     if a.live:
         sys.exit("--live is available for the RacketVision experiment (configs/m2_racketvision.yaml)")
@@ -36,6 +36,8 @@ def _cmd_run(a: argparse.Namespace) -> None:
         sys.exit("--racket-ablation is available for configs/m2_racketvision.yaml")
     if a.cross_attention:
         sys.exit("--cross-attention is available for configs/m2_racketvision.yaml")
+    if a.image_position:
+        sys.exit("--image-position is available for RacketVision experiments")
     if name == "forecast_benchmark":
         from rogernet.experiments import forecast_benchmark
 
@@ -108,6 +110,8 @@ def main(argv: list[str] | None = None) -> None:
                    help="M2: compare matching models with and without past manual racket keypoints")
     q.add_argument("--cross-attention", action="store_true",
                    help="M2: add the cross-attention transformer and its ball-only control")
+    q.add_argument("--image-position", choices=["observed", "masked"],
+                   help="M2: include the last visible image position, or zero the same two inputs")
     q.set_defaults(func=_cmd_run)
     q = sub.add_parser("plot", help="redraw a run's figures from its saved CSV/log files")
     q.add_argument("run_dir", help="e.g. runs/m1_synthetic/latest")

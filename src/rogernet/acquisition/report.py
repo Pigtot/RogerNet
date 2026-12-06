@@ -330,7 +330,10 @@ def write_report() -> Path:
             p = probes.get(k, {})
             s["duration_s"] += p.get("duration_s") or 0
             s["decode_ok"] += bool(p.get("decode_ok"))
-    hash_checked = sum(r.get("hash_ok") is True for r in inv.values())
+    hash_checked = sum(
+        r.get("hash_ok") is True and src.get(r["source_id"], {}).get("kind") == "hf"
+        for r in inv.values()
+    )
     hash_bad = sum(r.get("hash_ok") is False for r in inv.values())
     summary = {k: {**v, "revisions": sorted(v["revisions"])} for k, v in per.items()}
     summary["_totals"] = {"files": len(inv), "bytes": inventory.total_bytes(inv),
@@ -355,7 +358,7 @@ def write_report() -> Path:
     w("|---|---:|---:|---:|---:|---:|---|")
     for k, v in sorted(per.items()):
         revs = ", ".join(r[:10] for r in sorted(v["revisions"])) or "n/a"
-        w(f"| {k} | {v['files']} | {v['bytes'] / 1e6:.0f} MB | {v['videos']} | "
+        w(f"| {k} | {v['files']} | {v['bytes'] / 1e6:.1f} MB | {v['videos']} | "
           f"{v['duration_s'] / 3600:.2f} | {v['decode_ok']}/{v['videos']} | {revs} |")
     w("")
 
@@ -423,12 +426,17 @@ def write_report() -> Path:
         w(f"- Terms: {src['tennis-mocap']['licence']}.\n")
     yt = audit.get("youtube", {}).get("clips", [])
     if yt:
-        w("## YouTube Creative-Commons videos (ZooTennis: junior / college / ITF; MPTennis: pro-tour player vlogs)\n")
+        w("## YouTube Creative Commons videos\n")
         for c in yt:
             meta = json.loads((project_root() / "data/raw/youtube" / c["clip"] / "source_info.json").read_text())
             w(f"- `{c['clip']}` — “{meta['title']}” by {meta['uploader']}; licence: {meta['license']}; "
               f"{c['width']}×{c['height']}, {(c['fps_from_median_dt'] or 0):.2f} fps, {c['duration_s'] / 60:.1f} min, "
               f"camera cuts {c.get('scene_cuts', 0)}, decode ok: {c['decode_ok']}. Attribution required (CC BY).")
+        if any(c["clip"] in {"vqEQEFixXog", "FZVowjaH2Aw"} for c in yt):
+            w("- The private Mac library uses ten original-speed, full-HD points from seven men’s "
+              "matches in Doha, Miami, Indian Wells and Paris. Individual video frames supplied the "
+              "reviewed ball marks. The clip manifest records source checksums and excerpt times in "
+              "configs/match_library/movies.yaml. Tournament redistribution rights remain unverified.")
         w("- ZooTennis clips are continuous fixed-camera match footage (0 cuts). MPTennis videos are vlogs: "
           "talking-head segments and many cuts, so only the uncut rally stretches between cuts are usable. "
           "Candidates and rejected sources (e.g. Tennis TV: Standard YouTube Licence) are listed in "

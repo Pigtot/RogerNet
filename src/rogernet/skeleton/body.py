@@ -85,17 +85,6 @@ class BodyModel:
         return asdict(self)
 
 
-def rest_bone_lengths(bm: BodyModel) -> np.ndarray:
-    """Target length of every bone in BONES order (metres)."""
-    sh = np.hypot(bm.m("shoulder_half_w"), 0.0)
-    L = {"r_hip": bm.m("hip_half_w"), "l_hip": bm.m("hip_half_w"), "r_knee": bm.m("thigh"),
-         "l_knee": bm.m("thigh"), "r_ankle": bm.m("shank"), "l_ankle": bm.m("shank"),
-         "spine": bm.m("spine"), "thorax": bm.m("upper_torso"), "nose": bm.m("neck"), "head": bm.m("head"),
-         "l_shoulder": sh, "r_shoulder": sh, "l_elbow": bm.m("upper_arm"), "r_elbow": bm.m("upper_arm"),
-         "l_wrist": bm.m("forearm"), "r_wrist": bm.m("forearm")}
-    return np.array([L[JOINTS[c]] for _, c in BONES])
-
-
 def bone_lengths(joints: np.ndarray) -> np.ndarray:
     """(..., 17, 3) joint positions → (..., 16) bone lengths in BONES order."""
     p = np.array([b[0] for b in BONES])

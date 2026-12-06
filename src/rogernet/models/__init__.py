@@ -1,11 +1,7 @@
-# ------------------------------------------------------------
-# rogernet.models — forecasters.
+# RogerNet model families. Keep imports in the callers so CPU tools can run without MLX.
 #
-#   baselines.py   -> last position, constant velocity, Kalman (gravity), fitted ODE, oracle
-#   features.py    -> turn windows into tensors; normalisation fitted on TRAINING data only
-#   rnn.py         -> small GRU forecaster
-#   transformer.py -> small transformer forecaster (one compact frame embedding + [CLS] token)
-#
-# Every neural model maps a prefix (B, P, F) to future displacements (B, H, 3)
-# relative to the last detected position, predicting ALL horizons at once ("direct").
-# ------------------------------------------------------------
+# Ball paths: baselines, rnn, transformer, time_series and their MLX implementations.
+# Physics: pinn for synthetic flight and match_pinn for camera observations.
+# Tracking: ball_heatmap locates the ball. player_pose predicts joint positions.
+# Input preparation and training-only normalization live in features.
+# The joint rally and next-shot models live in rogernet.rally.

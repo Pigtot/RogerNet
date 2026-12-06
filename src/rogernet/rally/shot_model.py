@@ -124,7 +124,7 @@ def train(X: dict, Y: dict, out: Path, seed: int = 0, K: int = K_DEFAULT, epochs
         for b in range(0, len(perm), batch):
             idx = mx.array(perm[b:b + batch])
             loss, g = vg(model, xt[idx], yt[idx])
-            g, gn = optim.clip_grad_norm(g, 1.0)
+            g, _gn = optim.clip_grad_norm(g, 1.0)
             opt.update(model, g)
             mx.eval(model.parameters(), opt.state, loss)
             tl.append(float(loss))

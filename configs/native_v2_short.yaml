@@ -1,0 +1,35 @@
+# Rebuild the documented seed-1 ordered-motion checkpoint used for the native +0.2 s forecast.
+experiment: forecast_benchmark
+source_revision: 85157ca21faa2abca96d837dd2b963738029bcc8
+seeds: [1]
+window:
+  prefix_s: 1.0
+  stride_s: 0.12
+  min_visible: 2
+  max_prefix_labels: 8
+  horizons_s: [0.2, 0.5]
+  target_tolerance_s: 0.06
+models:
+  RogerNet:
+    d_model: 32
+    heads: 4
+    layers: 1
+    ff: 64
+    dropout: 0.0
+    readout: ordered
+    prefix_steps: 8
+    local_motion: true
+train:
+  backend: mlx
+  device: auto
+  epochs: 25
+  patience: 6
+  lr: 0.001
+  batch_size: 128
+  weight_decay: 0.0001
+  grad_clip: 1.0
+  mlx_tf32: false
+cv_points: [2, 3, 5]
+bootstrap:
+  draws: 10000
+  seed: 17

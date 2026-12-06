@@ -31,6 +31,22 @@ def _rows(path) -> list[dict]:
 PAIRS = [(TransformerForecaster, MLXTransformerForecaster), (GRUForecaster, MLXGRUForecaster)]
 
 
+def test_video_heatmap_matches_pytorch():
+    from rogernet.models.ball_heatmap import BallHeatmap, mlx_heatmap
+
+    torch.manual_seed(17)
+    ref = BallHeatmap().eval()
+    model = mlx_heatmap()
+    for name, layer in ref.named_children():
+        target = getattr(model, name)
+        target.weight = mx.array(layer.weight.detach().numpy().transpose(0, 2, 3, 1))
+        target.bias = mx.array(layer.bias.detach().numpy())
+    rgb_motion = np.random.default_rng(17).normal(size=(2, 47, 50, 5)).astype(np.float32)
+    with torch.no_grad():
+        expected = ref(torch.from_numpy(rgb_motion).permute(0, 3, 1, 2)).numpy()
+    np.testing.assert_allclose(np.array(model(mx.array(rgb_motion))), expected, atol=1e-5)
+
+
 def _inputs(seed=0, b=8, features=5):
     rng = np.random.default_rng(seed)
     x = rng.standard_normal((b, 20, features)).astype(np.float32)
@@ -60,18 +76,20 @@ def test_same_forecasts_as_pytorch(device, tol, torch_cls, mlx_cls, position_dim
 
 
 @pytest.mark.parametrize(("device", "tol"), [("cpu", 1e-5), ("gpu", 1e-4)])
-def test_racket_cross_attention_matches_pytorch(device, tol):
+@pytest.mark.parametrize("ball_features", [4, 6])
+def test_racket_cross_attention_matches_pytorch(device, tol, ball_features):
     old = mx.default_device()
     mx.set_default_device(mx.cpu if device == "cpu" else mx.gpu)
     try:
-        opts = {"position_dims": 2, "input_features": 19, "racket_cross_attention": True}
+        opts = {"position_dims": 2, "ball_features": ball_features, "input_features": ball_features + 15,
+                "racket_cross_attention": True}
         torch.manual_seed(0)
         t = TransformerForecaster(2, **opts).eval()
         m = MLXTransformerForecaster(2, **opts)
         load_from_torch(m, t)
-        x, mask = _inputs(features=19)
-        x[..., 6::3] = x[..., 6::3] > 0
-        x[0, :, 4:] = 0  # this window has no visible racket anywhere
+        x, mask = _inputs(features=ball_features + 15)
+        x[..., ball_features + 2::3] = x[..., ball_features + 2::3] > 0
+        x[0, :, ball_features:] = 0  # this window has no visible racket anywhere
         with torch.no_grad():
             ref = t(torch.tensor(x), torch.tensor(mask)).numpy()
         out = np.array(m(mx.array(x), mx.array(mask)))
@@ -126,19 +144,43 @@ def test_short_mlx_training_run(tmp_path):
     again.load_weights(str(tmp_path / "checkpoints" / "m.safetensors"))
     assert np.allclose(train_mlx.predict_metres(again, t, norm), pred, atol=1e-6)
 
+
+def test_match_pinn_transfers_frozen_physics_field_to_both_backends():
+    from rogernet.models.match_pinn import MatchPINN
+    from rogernet.models.mlx_match_pinn import MLXMatchPINN
+    from rogernet.models.pinn import ConditionalPINN
+
+    torch.manual_seed(17)
+    prior = ConditionalPINN(25, d_model=16, heads=2, layers=1, ff=24, context_dim=9, head_width=24)
+    adapter = MatchPINN(prior)
+    x = torch.rand(4, 8, 4)
+    # Compare with the exact smooth, time-differentiable field used during M3 training.
+    context = adapter.image_context(x.flatten(1))
+    field, _ = prior.field(context, adapter.tau.reshape(1, 4).expand(len(x), -1))
+    expected = adapter.endpoints(field.flatten(1)).reshape(-1, 7, 2)
+    actual = adapter(x)
+    torch.testing.assert_close(actual, expected)
+    actual.square().sum().backward()
+    assert adapter.image_context[0].weight.grad is not None
+    assert all(p.grad is None for p in prior.field_out.parameters())
+    mlx = MLXMatchPINN(adapter)
+    np.testing.assert_allclose(np.array(mlx(mx.array(x.numpy()))), actual.detach().numpy(), atol=2e-5)
+
+
 @pytest.mark.parametrize("readout", ["cls", "ordered", "cls_mlp"])
 @pytest.mark.parametrize("motion", [True, False])
-def test_optional_forecast_readout_parity(readout, motion):
-    options = {"d_model": 32, "ff": 64, "layers": 1, "position_dims": 2, "input_features": 4,
+@pytest.mark.parametrize("features", [4, 6])
+def test_optional_forecast_readout_parity(readout, motion, features):
+    options = {"d_model": 32, "ff": 64, "layers": 1, "position_dims": 2, "ball_features": features,
                    "readout": readout, "prefix_steps": 8, "local_motion": motion}
     torch.manual_seed(0)
     ref = TransformerForecaster(2, **options).eval()
     mlx = MLXTransformerForecaster(2, **options)
     load_from_torch(mlx, ref)
-    x, mask = _inputs(b=5, features=4)
+    x, mask = _inputs(b=5, features=features)
     x, mask = x[:, -8:].copy(), mask[:, -8:].copy()
     x[..., -1] = np.linspace(-1, 0, 8)
-    x[..., 2] = mask
+    x[..., -2] = mask
     with torch.no_grad():
         expected = ref(torch.tensor(x), torch.tensor(mask)).numpy()
     actual = np.array(mlx(mx.array(x), mx.array(mask)))
@@ -162,23 +204,20 @@ def test_local_motion_uses_the_previous_visible_mark_only():
     torch.testing.assert_close(ref._motion(x, mask)[:, :-1], features[:, :-1])
 
 
-def test_match_pinn_transfers_frozen_physics_field_to_both_backends():
-    from rogernet.models.match_pinn import MatchPINN
-    from rogernet.models.mlx_match_pinn import MLXMatchPINN
-    from rogernet.models.pinn import ConditionalPINN
+def test_screen_pose_transformer_backend_and_fixed_export_agree():
+    from rogernet.experiments.player_pose import NativePose
+    from rogernet.models.mlx_player_pose import MLXPlayerPoseTransformer
+    from rogernet.models.player_pose import PlayerPoseTransformer
 
-    torch.manual_seed(17)
-    prior = ConditionalPINN(25, d_model=16, heads=2, layers=1, ff=24, context_dim=9, head_width=24)
-    adapter = MatchPINN(prior)
-    x = torch.rand(4, 8, 4)
-    # Compare with the exact smooth, time-differentiable field used during M3 training.
-    context = adapter.image_context(x.flatten(1))
-    field, _ = prior.field(context, adapter.tau.reshape(1, 4).expand(len(x), -1))
-    expected = adapter.endpoints(field.flatten(1)).reshape(-1, 7, 2)
-    actual = adapter(x)
-    torch.testing.assert_close(actual, expected)
-    actual.square().sum().backward()
-    assert adapter.image_context[0].weight.grad is not None
-    assert all(p.grad is None for p in prior.field_out.parameters())
-    mlx = MLXMatchPINN(adapter)
-    np.testing.assert_allclose(np.array(mlx(mx.array(x.numpy()))), actual.detach().numpy(), atol=2e-5)
+    torch.manual_seed(39)
+    model = PlayerPoseTransformer().eval()
+    # Exercise attention and the learned residual head independently of the zero-output initialization.
+    torch.nn.init.normal_(model.readout.weight, std=0.1)
+    observed = torch.randn(3, 15, 18)
+    twin = MLXPlayerPoseTransformer()
+    twin.load_weights([(name, mx.array(v.numpy())) for name, v in model.state_dict().items()])
+    with torch.no_grad():
+        expected = model(observed).numpy()
+        fixed = NativePose(model)(observed[:1]).numpy()
+    np.testing.assert_allclose(np.asarray(twin(mx.array(observed.numpy()))), expected, atol=1e-5)
+    np.testing.assert_allclose(fixed, expected[:1], atol=1e-6)

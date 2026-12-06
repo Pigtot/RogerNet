@@ -14,17 +14,21 @@ from rogernet.training.train import predict_positions
 
 
 @pytest.mark.parametrize("backend", ["torch", "mlx"])
+@pytest.mark.parametrize("image_position", [False, True])
 @pytest.mark.parametrize("benchmark", [False, True], ids=["m2", "benchmark"])
 def test_viewer_predicts_with_saved_training_weights_and_visible_prefix(
-    tmp_path, backend, benchmark
+    tmp_path, backend, benchmark, image_position
 ):
     if backend == "mlx":
         pytest.importorskip("mlx.core", exc_type=ImportError)
         from rogernet.models.mlx_models import MLXTransformerForecaster, load_from_torch
 
     settings = {"d_model": 8, "heads": 2, "layers": 1, "ff": 16}
+    norm = Normalizer(
+        [15.0, 12.0], [3.0, 6.0], 1.0, image_size_px=[200, 100] if image_position else None
+    )
     torch.manual_seed(4)
-    model = TransformerForecaster(2, position_dims=2, **settings)
+    model = TransformerForecaster(2, position_dims=2, input_features=norm.ball_features, **settings)
     config = {"window": {"max_prefix_labels": 4}, "train": {"backend": backend}}
     if benchmark:
         config.update(
@@ -48,10 +52,11 @@ def test_viewer_predicts_with_saved_training_weights_and_visible_prefix(
     if backend == "torch":
         torch.save(model.state_dict(), stem.with_suffix(".pt"))
     else:
-        twin = MLXTransformerForecaster(2, position_dims=2, **settings)
+        twin = MLXTransformerForecaster(
+            2, position_dims=2, input_features=norm.ball_features, **settings
+        )
         load_from_torch(twin, model)
         twin.save_weights(str(stem.with_suffix(".safetensors")))
-    norm = Normalizer([15.0, 12.0], [3.0, 6.0], 1.0)
     (tmp_path / "normalizer.json").write_text(json.dumps(norm.as_dict()))
     (tmp_path / "config.yaml").write_text(yaml.safe_dump(config))
     # One left-pad slot, one invisible label, and a future row to discard entirely.

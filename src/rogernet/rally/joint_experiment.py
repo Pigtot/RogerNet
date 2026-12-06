@@ -184,7 +184,7 @@ def run(config_path: str, seed: int | None = None, quick: bool = False) -> Path:
     from rogernet.rally.nets_torch import load_npz
     wt = W["test"]
     an = F.anchors(wt)
-    preds, extra = {}, {}
+    preds = {}
     parity = {}
     for name, mspec in cfg["models"].items():
         tm = build(mspec, P, H, "torch")
@@ -261,11 +261,11 @@ def _parity(mspec, P, H, npz, x, tmodel) -> dict:
     from rogernet.rally.nets_mlx import JointTransformer
     m = JointTransformer(P, H, **{k: mspec[k] for k in ("K", "d", "heads", "layers", "ff")})
     m.load_weights([(k, mx.array(v)) for k, v in np.load(npz).items()])
-    mu_t, ls_t, lg_t = torch_predict(tmodel, x)
+    mu_t, _ls_t, lg_t = torch_predict(tmodel, x)
     res = {}
     for dev in ("cpu", "gpu"):
         mx.set_default_device(mx.cpu if dev == "cpu" else mx.gpu)
-        mu, ls, lg = (np.array(v) for v in m(mx.array(x)))
+        mu, _ls, lg = (np.array(v) for v in m(mx.array(x)))
         res[f"mlx_{dev}_vs_torch_mps_max_abs_mu"] = float(np.abs(mu - mu_t).max())
         wm = np.exp(lg - lg.max(1, keepdims=True))
         res[f"mlx_{dev}_vs_torch_mps_max_abs_weight"] = float(np.abs(wm / wm.sum(1, keepdims=True) - lg_t).max())

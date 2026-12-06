@@ -1,5 +1,3 @@
-# ------------------------------------------------------------
-# rogernet.experiments — one module per milestone experiment.
-#   m1_synthetic.py -> Phase 1: synthetic free flight, baselines vs GRU vs transformer,
-#                      two-knob teaching fit; writes a complete run folder under runs/
-# ------------------------------------------------------------
+# Experiment runners. Start with m1_synthetic, m2_racketvision or m3_diagnostics.
+# Shared long-range ball evaluation lives in long_ball. The retired subpackage
+# preserves comparisons that missed their adoption criteria.

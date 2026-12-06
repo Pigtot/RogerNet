@@ -69,17 +69,6 @@ def quat_from_matrix(R: np.ndarray) -> np.ndarray:
     return out.reshape(R.shape[:-2] + (4,))
 
 
-def matrix_from_quat(q: np.ndarray) -> np.ndarray:
-    """(..., 4) quaternion (w, x, y, z) → (..., 3, 3) rotation."""
-    q = np.asarray(q, float)
-    q = q / np.linalg.norm(q, axis=-1, keepdims=True)
-    w, x, y, z = np.moveaxis(q, -1, 0)
-    return np.stack([
-        np.stack([1 - 2 * (y * y + z * z), 2 * (x * y - w * z), 2 * (x * z + w * y)], -1),
-        np.stack([2 * (x * y + w * z), 1 - 2 * (x * x + z * z), 2 * (y * z - w * x)], -1),
-        np.stack([2 * (x * z - w * y), 2 * (y * z + w * x), 1 - 2 * (x * x + y * y)], -1)], -2)
-
-
 def angular_velocity(R: np.ndarray, t: np.ndarray) -> np.ndarray:
     """World-frame angular velocity (rad/s) from a rotation sequence, by central differences of
     Ṙ Rᵀ = [ω]×. (Offline analysis of a finished sequence, so central differences are fine here;

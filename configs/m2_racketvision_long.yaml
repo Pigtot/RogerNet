@@ -24,3 +24,4 @@ train:
 
 baselines:
   cv_K: [2, 3, 5]
+  training_mean: true  # How well does guessing one typical position do across several shots?

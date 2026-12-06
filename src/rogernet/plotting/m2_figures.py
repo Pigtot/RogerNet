@@ -12,6 +12,7 @@ from rogernet.plotting import style
 
 plt = style.plt
 METHODS = {
+    "training mean": ("Training mean", "#665294", "+", "-."),
     "last position": ("Last position", "#555555", "s", ":"),
     "constant velocity": ("Constant velocity", "#171717", "x", "--"),
     "GRU": ("GRU", "#B3460C", "^", "-"),

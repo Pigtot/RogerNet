@@ -50,7 +50,7 @@ def pick_rally(seed: int, wcfg: WorldConfig, acfg: AnimConfig, min_contacts: int
 
 
 def demo(seed: int = 0, mp4: bool = False, out_root: Path | None = None) -> Path:
-    wcfg, acfg, rc = WorldConfig(), AnimConfig(), render3d.RenderConfig()
+    wcfg, acfg = WorldConfig(), AnimConfig()
     out = (out_root or project_root() / "runs" / "skeleton_synthetic") / f"{datetime.now():%Y%m%d-%H%M%S}_seed{seed}"
     out.mkdir(parents=True)
     timings = {}

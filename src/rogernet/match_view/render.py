@@ -1,6 +1,7 @@
 # Draw the current video overlay and an independent, rotatable view of estimated body poses.
 from __future__ import annotations
 
+import itertools
 from functools import lru_cache
 from math import cos, radians, sin
 from pathlib import Path
@@ -11,7 +12,6 @@ from PIL import Image, ImageDraw, ImageFont
 from rogernet.match_view.avatar import draw_avatar
 from rogernet.match_view.pose import BONES
 from rogernet.match_view.session import Moment
-import itertools
 
 VIDEO_W = 960
 PANEL_W = 324

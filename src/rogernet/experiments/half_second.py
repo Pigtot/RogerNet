@@ -1,14 +1,20 @@
 # Prepare causal ball and racket inputs for the half-second RacketVision Transformer.
 
+import argparse
+import json
 from dataclasses import replace
+from pathlib import Path
 
 import numpy as np
 import torch
 
+from rogernet.acquisition.inventory import sha256_file
+from rogernet.config import load_yaml
 from rogernet.data.racketvision import RacketVisionSpec, load_racketvision
 from rogernet.experiments.racketvision_protocol import windows_with_targets
 from rogernet.models.features import Normalizer, prefix_tensors, to_tensors
-from rogernet.training.train import TrainConfig
+from rogernet.models.transformer import TransformerForecaster
+from rogernet.training.train import TrainConfig, train_model
 
 HORIZON_S = 0.5
 SEED = 42
@@ -89,3 +95,34 @@ def prepare(window_config: dict, training_stride_s: float = 0.065):
     }
     settings = TrainConfig(epochs=120, patience=16, batch_size=192, lr=0.0005, device="cpu")
     return train, val, norm, model_kwargs, settings
+
+
+def train_playback_specialist(run_dir: Path) -> None:
+    """Fit the half-second Transformer using the ball-only input available in the Mac app."""
+    run_dir.mkdir(parents=True, exist_ok=False)
+    config = load_yaml("configs/m2_racketvision_long.yaml")["window"]
+    torch.set_num_threads(2)
+    torch.manual_seed(SEED)
+    train, val, norm, kwargs, settings = prepare(config)
+    # The five ordered racket points each contribute x, y and a visibility bit.
+    # Mask these identically for every epoch and for validation checkpoint selection.
+    for split in (train, val):
+        split["x"][..., norm.ball_features : -3] = 0
+    network = TransformerForecaster(1, **kwargs)
+    result = train_model(network, train, val, settings, run_dir, "transformer", SEED)
+    dataset = load_racketvision(RacketVisionSpec(**config, include_racket=True))
+    result.update(
+        arm="no_racket",
+        model_kwargs=kwargs,
+        val_mse=result["best_val_loss"],
+        revision=dataset.provenance["revision"],
+        sha256=sha256_file(run_dir / "checkpoints/transformer.pt"),
+    )
+    (run_dir / "result.json").write_text(json.dumps(result, indent=2) + "\n")
+    (run_dir / "normalizer.json").write_text(json.dumps(norm.as_dict(), indent=2) + "\n")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=train_playback_specialist.__doc__)
+    parser.add_argument("--output", type=Path, required=True, help="New run directory")
+    train_playback_specialist(parser.parse_args().output)

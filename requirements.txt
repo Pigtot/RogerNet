@@ -14,6 +14,7 @@ numpy==2.5.5
 scipy==1.18.1
 pandas==3.1.2
 scikit-learn==1.9.1
+joblib==1.6.0         # persist fitted scikit-learn ball rankers and frozen long-range challengers
 
 # --- Images and plotting ---
 pillow==13.0.0

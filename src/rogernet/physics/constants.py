@@ -34,8 +34,5 @@ class BallParams:
         """Drag constant k = ρ A Cd / (2 m) in 1/m, so drag acceleration = -k |u| u."""
         return self.air_density_kg_m3 * self.area_m2 * self.drag_coefficient / (2 * self.mass_kg)
 
-    def with_cd(self, cd: float) -> BallParams:
-        return BallParams(**{**asdict(self), "drag_coefficient": cd})
-
     def as_dict(self) -> dict:
         return {**asdict(self), "k_per_m": self.k_per_m}

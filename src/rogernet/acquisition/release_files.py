@@ -11,8 +11,8 @@ from tempfile import TemporaryDirectory
 import requests
 
 from rogernet.acquisition import budget, inventory
-from rogernet.acquisition.hf import Plan, PlannedFile
 from rogernet.acquisition.http import atomic_stream_to
+from rogernet.acquisition.plan import Plan, PlannedFile
 from rogernet.config import project_root, settings
 
 

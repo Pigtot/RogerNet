@@ -1,0 +1,27 @@
+# Direct 2D forecasts from one second of observed ball marks to seven future times.
+# Run with .venv/bin/python -m rogernet run configs/m2_racketvision_long.yaml
+experiment: m2_racketvision_long_v2
+seed: 0
+
+window:
+  prefix_s: 1.0
+  stride_s: 0.12
+  min_visible: 2
+  max_prefix_labels: 8
+  horizons_s: [0.2, 0.5, 1.0, 2.0, 3.0, 4.0, 5.0]
+  target_tolerance_s: 0.060
+
+models:
+  gru: {hidden: 32, layers: 1}
+  transformer: {d_model: 32, heads: 4, layers: 1, ff: 64, dropout: 0.0, readout: ordered, prefix_steps: 8, local_motion: true}
+
+train:
+  backend: torch  # Save the reference PyTorch checkpoint for the native Core ML export.
+  device: auto
+  epochs: 25
+  patience: 6
+  batch_size: 128
+
+baselines:
+  cv_K: [2, 3, 5]
+  training_mean: true  # How well does guessing one typical position do across several shots?

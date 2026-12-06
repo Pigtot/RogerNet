@@ -33,11 +33,6 @@ def in_singles_half(x: float, y: float, side: int) -> bool:
     return bool(side * x > 0 and abs(x) <= BASELINE_X and abs(y) <= SINGLES_Y)
 
 
-def side_of(x: float) -> int:
-    """-1 for the near half (Player A), +1 for the far half (Player B)."""
-    return -1 if x < 0 else 1
-
-
 def court_segments() -> list[tuple[tuple[float, float], tuple[float, float]]]:
     """Line segments ((x0, y0), (x1, y1)) of the painted court, for drawing."""
     B, S, D, Sv = BASELINE_X, SINGLES_Y, DOUBLES_Y, SERVICE_X

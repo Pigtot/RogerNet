@@ -24,7 +24,7 @@ from rogernet.experiments.racketvision_protocol import (
     windows_with_targets as _with_targets,
 )
 from rogernet.models.baselines import constant_velocity, last_position
-from rogernet.models.features import N_CONTEXT_FEATURES, Normalizer, racket_visibility, to_tensors
+from rogernet.models.features import Normalizer, racket_visibility, to_tensors
 from rogernet.run_io import write_csv, write_json
 from rogernet.training.train import TrainConfig
 
@@ -61,7 +61,7 @@ def plot(run_dir: Path) -> list[Path]:
 
 def run(config_path: str, seed: int | None = None, device: str | None = None,
         backend: str | None = None, live: bool = False, racket_ablation: bool = False,
-        cross_attention: bool = False) -> Path:
+        cross_attention: bool = False, image_position: str | None = None) -> Path:
     cfg = load_yaml(config_path)
     if seed is not None:
         cfg["seed"] = seed
@@ -78,9 +78,16 @@ def run(config_path: str, seed: int | None = None, device: str | None = None,
         cfg["racket_ablation"] = True
     if cross_attention:
         cfg["cross_attention"] = True
+    image_position = image_position or cfg.get("image_position")
+    if image_position is not None:
+        if image_position not in ("observed", "masked"):
+            raise ValueError("image_position must be observed or masked")
+        cfg["image_position"] = image_position
     arms = (False, True) if racket_ablation else (False,)
     suffix = "_fusion" if cross_attention else "_racket" if racket_ablation else ""
     experiment = cfg["experiment"] + suffix
+    if image_position:
+        experiment += f"_position_{image_position}"
     spec = RacketVisionSpec(**{**cfg["window"], "include_racket": racket_ablation})
     horizons = np.asarray(spec.horizons_s, dtype=float)
     train_cfg = TrainConfig(**cfg["train"])
@@ -96,8 +103,12 @@ def run(config_path: str, seed: int | None = None, device: str | None = None,
     if not dataset.windows["test"]["future_mask"].any():
         raise ValueError("RacketVision test split has no supported manual targets")
     norm = Normalizer.fit(usable["train"], spec.prefix_s, include_racket=racket_ablation)
+    if image_position:
+        height, width = dataset.image_shape
+        norm.image_size_px = [width, height]
+        norm.mask_image_position = image_position == "masked"
     tensors = {split: to_tensors(windows, norm) for split, windows in usable.items()}
-    ball_features = len(norm.pos_scale) + N_CONTEXT_FEATURES
+    ball_features = norm.ball_features
     input_features = tensors["train"]["x"].shape[-1]
 
     run_dir = project_root() / "runs" / experiment / f"{datetime.now():%Y%m%d-%H%M%S-%f}_seed{seed}"
@@ -189,6 +200,8 @@ def run(config_path: str, seed: int | None = None, device: str | None = None,
         for name, family in model_specs:
             model_kwargs = {**cfg["models"][family.lower()], "position_dims": 2,
                             "input_features": input_features}
+            if family == "transformer":
+                model_kwargs["ball_features"] = ball_features
             if name == CROSS_ATTENTION:
                 model_kwargs["racket_cross_attention"] = True
                 label = CROSS_ATTENTION if with_racket else CROSS_CONTROL
@@ -219,6 +232,11 @@ def run(config_path: str, seed: int | None = None, device: str | None = None,
         **{name: predict(model, test_inputs[with_racket])
            for name, (model, with_racket) in trained.items()},
     }
+    if cfg.get("baselines", {}).get("training_mean"):
+        # A fixed guess can be competitive when a far-off shot could go to either side.
+        train = usable["train"]
+        centre = train["future_obs"][train["future_mask"]].astype(np.float64).mean(axis=0)
+        predictions["training mean"] = np.broadcast_to(centre, predictions["last position"].shape)
     np.savez_compressed(run_dir / "data" / "test_predictions.npz", **test,
                         nominal_horizons_s=horizons, **predictions)
     n_boot = cfg.get("bootstrap", 1000)

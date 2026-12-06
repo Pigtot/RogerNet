@@ -43,3 +43,18 @@ outputs/
 
 # Core ML packages are distributed as a GitHub release asset.
 /macos/RogerNet/Models/
+
+# Private match annotations, local release material and generated study outputs.
+/configs/match_library/
+/.worktrees/
+*.mlpackage/
+*.mlmodelc/
+*.xcarchive/
+*.xcresult/
+xcuserdata/
+*.log
+/docs/benchmarks/*.json
+!/docs/benchmarks/*-protocol.json
+/docs/benchmarks/*.png
+/docs/benchmarks/*.pdf
+/docs/benchmarks/*.csv

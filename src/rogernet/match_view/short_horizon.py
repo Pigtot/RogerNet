@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import warnings
 from collections.abc import Callable
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from functools import partial
 from pathlib import Path
 
@@ -13,7 +13,7 @@ import numpy as np
 import yaml
 
 from rogernet.config import project_root
-from rogernet.data.racketvision import RacketVisionSpec
+from rogernet.data.racketvision import RACKET_KEYPOINTS, RacketVisionSpec
 from rogernet.models.features import Normalizer, prefix_tensors
 
 HORIZON_S = 0.2
@@ -70,10 +70,13 @@ class ShortHorizon:
         xy = np.full((1, length, 2), np.nan, dtype=np.float32)
         times[0, -len(rows) :] = rows[:, 0] - cutoff_s
         xy[0, -len(rows) :] = np.where(visible[:, None], rows[:, 1:] * self.image_size, np.nan)
-        inputs = prefix_tensors(
-            {"prefix_obs": xy, "prefix_mask": np.isfinite(xy).all(axis=-1), "prefix_t": times},
-            self.norm,
-        )
+        window = {"prefix_obs": xy, "prefix_mask": np.isfinite(xy).all(axis=-1), "prefix_t": times}
+        if self.norm.racket_scale is not None:
+            # This reader selects the ball-only control from a matched racket experiment.
+            shape = (1, length, len(RACKET_KEYPOINTS))
+            window["prefix_racket"] = np.zeros((*shape, 2))
+            window["prefix_racket_mask"] = np.zeros(shape, dtype=bool)
+        inputs = prefix_tensors(window, self.norm)
         forecast = self._backend_predict(inputs)
         return forecast[0] / self.image_size
 
@@ -85,8 +88,10 @@ def load_short_horizon(
     if network not in {"transformer", "gru"}:
         raise ValueError(f"Unknown short-horizon network: {network}")
     if run_dir is None:
-        run_dir = project_root() / "runs" / "m2_racketvision" / "latest"
-        if not run_dir.is_dir():
+        runs = project_root() / "runs"
+        candidates = (runs / "m2_racketvision_position_observed", runs / "m2_racketvision")
+        run_dir = next((p / "latest" for p in candidates if (p / "latest").is_dir()), None)
+        if run_dir is None:
             return None
     run_dir = Path(run_dir).resolve()
     config = yaml.safe_load((run_dir / "config.yaml").read_text())
@@ -113,10 +118,9 @@ def load_short_horizon(
     spec = RacketVisionSpec(**config["window"])
     if HORIZON_S not in spec.horizons_s:
         raise ValueError(f"Expected a RacketVision run with a +0.2 s output in {run_dir}")
-    saved_norm = Normalizer(**json.loads((run_dir / "normalizer.json").read_text()))
-    # A racket-ablation run also saves the ball-only transformer with these same ball scales.
-    norm = replace(saved_norm, racket_scale=None)
-    kwargs = dict(position_dims=2, **settings)
+    norm = Normalizer(**json.loads((run_dir / "normalizer.json").read_text()))
+    width_in = norm.ball_features + (3 * len(RACKET_KEYPOINTS) if norm.racket_scale else 0)
+    kwargs = dict(position_dims=2, input_features=width_in, **settings)
     backend = config["train"]["backend"]
     if backend == "torch":
         import torch

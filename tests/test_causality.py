@@ -19,6 +19,22 @@ from rogernet.physics import BallParams
 FPS = 50.0
 
 
+def test_image_position_reads_only_the_last_visible_prefix_mark():
+    from dataclasses import replace
+
+    from rogernet.models.features import prefix_tensors
+
+    w = {"prefix_obs": np.array([[[20., 40.], [50., 75.], [900., 900.]]]),
+         "prefix_mask": np.array([[True, True, False]]),
+         "prefix_t": np.array([[-0.8, -0.3, 0.]])}
+    norm = Normalizer([20., 10.], [15., 25.], 1., image_size_px=[200, 100])
+    observed = prefix_tensors(w, norm)["x"].numpy()
+    masked = prefix_tensors(w, replace(norm, mask_image_position=True))["x"].numpy()
+    np.testing.assert_allclose(observed[0, :, 2:4], [[-0.5, 0.5], [-0.5, 0.5], [0, 0]])
+    np.testing.assert_equal(masked[0, :, 2:4], 0)
+    np.testing.assert_array_equal(observed[..., [0, 1, 4, 5]], masked[..., [0, 1, 4, 5]])
+
+
 def _data(seed=0, n=40):
     rng = np.random.default_rng(seed)
     ts = simulate(n, REGIMES["groundstroke"], BallParams(), rng, min_duration_s=1.0)

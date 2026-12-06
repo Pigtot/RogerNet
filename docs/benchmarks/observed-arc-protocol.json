@@ -1,0 +1,5 @@
+{
+  "question": "Does a time-weighted acceleration estimate for the end of each observed flight avoid flattening a measured rebound and improve historical ball reconstruction?",
+  "candidate": "Use the one-sided, shape-preserving PCHIP endpoint derivative. Split at a measured sharp vertical reversal when the incoming image segment descends, the outgoing one rises and both vertical moves exceed 0.003 image heights and at least a quarter of their horizontal displacement in normalized coordinates. Draw each side separately with the original point shared. Apply only to the already-observed history. Never mark these turns as measured court contacts.",
+  "gate": "Preserve every original mark and gap. For a candidate to enter the app, require at least 2 percent lower mean miss in both original comparisons (109 sparse ATP trials and 109 Vina trials), no more than 5 percent worse on Vina's four near-contact trials, and no more than 5 percent worse on the 126 held-out ACE coordinate positions. Report tails. Keep missing targets out of interpolation and keep this independent of all neural forecast inputs and outcome labels."
+}

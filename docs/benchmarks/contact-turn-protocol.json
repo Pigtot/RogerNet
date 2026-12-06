@@ -1,0 +1,6 @@
+{
+  "study": "Second research candidate, registered after diagnosing the first on validation and before scoring this candidate.",
+  "diagnosis": "At 0.40 s in the 112 validation events, 42 cutoffs occurred four to nine frames after the shot segment start (or published serve strike when a serve). The installed model issued at all 42. The first candidate generator supplied no alternative flight for 33. Shot starts and serve labels were used only for this retrospective diagnosis and cannot inform inference.",
+  "change": "Fit a two-line change in image velocity to the recent past. Use four or more recent points and at least two older points. Trim the oldest part only if a split drops squared pixel residuals substantially, leaves a measurable change of velocity and fits the recent motion. All evidence must already be visible at the cutoff. Use the same three correction weights, physical families, ensemble hyperparameters, release thresholds, data splits and test access rules as the first candidate.",
+  "scope": "These two familiar validation games are used for engineering. If a single weight passes, freeze it and open the two separate games exactly once. Unchanged raw-video requirements apply. No app update may claim improvements beyond the evidence."
+}

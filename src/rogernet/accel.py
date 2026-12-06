@@ -160,34 +160,38 @@ class ExplicitForward(nn.Module):
 
     coremltools cannot trace torch 2.15's fused attention layer, so we re-express the forward pass
     with the identical weights (pre-norm encoder, ReLU feed-forward) and VERIFY it matches.
-    Fixed shape, all frames visible (no padding mask): Core ML needs static shapes here.
+    The benchmark uses all-visible inputs. The video model also passes a visibility mask.
     """
 
-    def __init__(self, m: TransformerForecaster, batch: int = 1):
+    def __init__(self, m: TransformerForecaster, batch: int = 1, prefix_length: int = P):
         super().__init__()
         self.m = m
-        self.B, self.T = batch, P + 1                 # shapes are CONSTANTS (no int casts when tracing)
+        self.B, self.T = batch, prefix_length + 1     # fixed shapes for Core ML tracing
         self.d = m.embed.out_features
         self.nh = m.encoder.layers[0].self_attn.num_heads
         self.dh = self.d // self.nh
 
-    def forward(self, x):
+    def forward(self, x, visible=None):
         m = self.m
         B, T, d, nh, dh = self.B, self.T, self.d, self.nh, self.dh
-        h = m.embed(x)
-        h = torch.cat([m.cls.expand(B, -1, -1), h], dim=1)
+        h = m._tokens(x, visible)
         for layer in m.encoder.layers:
             z = layer.norm1(h)
             att = layer.self_attn
             qkv = nn.functional.linear(z, att.in_proj_weight, att.in_proj_bias)
             q, k, v = qkv.split(d, dim=-1)
             q, k, v = (t.reshape(B, T, nh, dh).transpose(1, 2) for t in (q, k, v))
-            w = torch.softmax(q @ k.transpose(-1, -2) / dh**0.5, dim=-1)
+            scores = q @ k.transpose(-1, -2) / dh**0.5
+            if visible is not None:
+                # The summary token is always present, including for heavily padded prefixes.
+                keep = torch.cat([torch.ones_like(visible[:, :1]), visible], dim=1)
+                scores = scores + (keep[:, None, None, :].to(scores.dtype) - 1.0) * 1e4
+            w = torch.softmax(scores, dim=-1)
             a = (w @ v).transpose(1, 2).reshape(B, T, d)
             h = h + att.out_proj(a)
             z = layer.norm2(h)
             h = h + layer.linear2(torch.relu(layer.linear1(z)))
-        return m.head(m.norm(h[:, 0])).reshape(B, m.H, 3)
+        return m.head(m.readout_summary(h, visible)).reshape(B, m.H, m.position_dims)
 
 
 def coreml_results(model: TransformerForecaster, out_dir: Path, n: int = 300) -> dict:

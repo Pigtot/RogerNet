@@ -55,13 +55,13 @@ class MLXTransformerForecaster(nn.Module):
     def __init__(self, horizon_steps: int, d_model: int = 64, heads: int = 4, layers: int = 2,
                  ff: int = 128, dropout: float = 0.0, *, position_dims: int = N_POSITION_DIMS,
                  input_features: int | None = None, racket_cross_attention: bool = False,
-                 readout: str = "cls", prefix_steps: int | None = None, local_motion: bool = False):
+                 ball_features: int | None = None, readout: str = "cls", prefix_steps: int | None = None, local_motion: bool = False):
         super().__init__()
         if dropout:
             raise ValueError("dropout is not implemented in the MLX backend (Phase 1 uses 0.0)")
         self.H, self.d, self.heads = horizon_steps, d_model, heads
         self.position_dims = position_dims
-        self.ball_features = position_dims + N_CONTEXT_FEATURES
+        self.ball_features = position_dims + N_CONTEXT_FEATURES if ball_features is None else ball_features
         input_size = self.ball_features if input_features is None else input_features
         if readout not in ("cls", "cls_mlp", "ordered"):
             raise ValueError("readout must be cls, cls_mlp or ordered")
@@ -93,17 +93,15 @@ class MLXTransformerForecaster(nn.Module):
         elif readout == "cls_mlp":
             self.readout_hidden = nn.Linear(d_model, d_model)
 
-
     def _mask(self, mask):
         if mask is None:
             return None
         keep = mx.concatenate([mx.ones((mask.shape[0], 1), dtype=mx.bool_), mask], axis=1)  # [CLS] always kept
         return mx.where(keep, 0.0, NEG)[:, None, None, :]                                  # (B, 1, 1, 1+P)
 
-
     def _motion(self, x, mask):
         """Use the same previous-visible differences and rate scale as the PyTorch model."""
-        visible = x[..., self.position_dims] > 0 if mask is None else mask
+        visible = x[..., -2] > 0 if mask is None else mask
         slots = mx.arange(x.shape[1])[None, :]
         most_recent = mx.cummax(mx.where(visible, slots, -1), axis=1)
         previous = mx.concatenate((mx.full_like(most_recent[:, :1], -1), most_recent[:, :-1]), axis=1)
